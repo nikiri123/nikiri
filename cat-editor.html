@@ -1444,10 +1444,11 @@
       STORE.products.forEach((p, idx) => {
         const row = document.createElement("div");
         row.className = "editor-prod-row";
-        row.innerHTML = `
+       row.innerHTML = `
           <span><strong>${p.title}</strong> — $${p.priceArs} / u$d ${p.priceUsd} ${p.size ? `(${p.size})` : ""} [${p.status}]</span>
           <div style="display:flex; gap:4px;">
             <button class="btn-dashed" data-a="up">↑</button>
+            <button class="btn-dashed" data-a="down">↓</button>
             <button class="btn-dashed" data-a="edit">editar</button>
             <button class="btn-dashed" data-a="del">borrar</button>
           </div>
@@ -1455,6 +1456,12 @@
         row.querySelector('[data-a="up"]').onclick = () => {
           if (idx > 0) {
             [STORE.products[idx - 1], STORE.products[idx]] = [STORE.products[idx], STORE.products[idx - 1]];
+            saveToLocal(); renderAll();
+          }
+        };
+        row.querySelector('[data-a="down"]').onclick = () => {
+          if (idx < STORE.products.length - 1) {
+            [STORE.products[idx + 1], STORE.products[idx]] = [STORE.products[idx], STORE.products[idx + 1]];
             saveToLocal(); renderAll();
           }
         };
