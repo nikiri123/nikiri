@@ -1,0 +1,4757 @@
+<!DOCTYPE html>
+<html lang="en" style="--bg-color: #ffffff; --text-color: #111111; --accent-color: #ff1493; --border-color: #111111; --border-style: dashed; --border-width: 1px; --font-main: Arial, Helvetica, sans-serif;"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>nikiri — shop</title> 
+  <link rel="icon" href="./favicon.ico?v=3">
+  <link rel="shortcut icon" href="./favicon.ico?v=3">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+  <style>
+    :root {
+      --bg-color: #ffffff;
+      --text-color: #111111;
+      --accent-color: #ff1493;
+      --border-color: #111111;
+      --border-style: dashed;
+      --border-width: 1px;
+      --font-main: Arial, Helvetica, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-color);
+      color: var(--text-color);
+      font-family: var(--font-main);
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+    #plumas-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 90;
+      pointer-events: none;
+      mix-blend-mode: multiply;
+    }
+    @keyframes flujoArcoiris {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .rainbow-active {
+      color: #111111 !important;
+      background: linear-gradient(90deg, #ff0000, #ff7f00, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+      background-size: 400% 100%;
+      animation: flujoArcoiris 14s linear infinite;
+    }
+
+    /* Layout principal */
+    .layout { display: flex; align-items: flex-start; min-height: 100vh; }
+    .sidebar {
+      width: 33.3333%;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 20px;
+      border-right: var(--border-width) var(--border-style) var(--border-color);
+      background: var(--bg-color);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .site-title {
+      font-size: 14px;
+      font-weight: normal;
+      cursor: pointer;
+      display: inline-block;
+      margin-bottom: 14px;
+      padding: 2px 4px;
+    }
+    .site-title:hover, .category-item:hover { color: var(--accent-color); }
+    .featured-box { width: 100%; margin-bottom: 16px; }
+    .featured-box img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      display: block;
+      border: var(--border-width) var(--border-style) var(--border-color);
+      background: #f9f9f9;
+    }
+    .category-list { list-style: none; margin-bottom: 20px; }
+    .category-item {
+      cursor: pointer;
+      padding: 3px 6px;
+      user-select: none;
+      display: block;
+      margin-bottom: 2px;
+    }
+    .sidebar-bio {
+      font-size: 12px;
+      padding-top: 12px;
+      border-top: var(--border-width) var(--border-style) var(--border-color);
+      opacity: 0.85;
+      overflow-wrap: anywhere;
+    }
+    .sidebar-bio a { color: var(--accent-color); text-decoration: underline; }
+
+    /* Columna derecha */
+    .main {
+      width: 66.6667%;
+      min-width: 0;
+      padding: 20px;
+      position: relative;
+      min-height: 100vh;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: var(--border-width) var(--border-style) var(--border-color);
+    }
+    .toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .grid-zoom-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .grid-zoom-label {
+      font-size: 11px;
+      opacity: 0.8;
+    }
+    .btn-dashed {
+      background: var(--bg-color);
+      color: var(--text-color);
+      border: var(--border-width) var(--border-style) var(--border-color);
+      padding: 3px 8px;
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .btn-dashed:hover:not(:disabled) { border-color: var(--accent-color); color: var(--accent-color); }
+    .btn-dashed:disabled {
+      opacity: 0.38;
+      cursor: default;
+    }
+    .btn-dashed.primary { border-style: solid; border-width: max(1px, var(--border-width)); }
+    .btn-dashed.primary:hover:not(:disabled) { background: var(--accent-color); color: #fff; border-color: var(--accent-color); }
+
+    /* Cuadrícula de productos con tamaños ajustables */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+    .products-grid.grid-large {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .products-grid.grid-compact {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .product-card {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: var(--border-width) var(--border-style) var(--border-color);
+      background: var(--bg-color);
+      padding: 8px;
+      position: relative;
+      transition: border-color 0.15s;
+      overflow: hidden;
+    }
+    .products-grid.grid-compact .product-card {
+      padding: 5px;
+    }
+    .product-card:hover { border-color: var(--accent-color); }
+    .product-card-top { min-width: 0; }
+    .product-img-wrap {
+      position: relative;
+      cursor: zoom-in;
+      overflow: hidden;
+      border: var(--border-width) var(--border-style) var(--border-color);
+      margin-bottom: 8px;
+      touch-action: pan-y;
+      aspect-ratio: 4 / 5;
+      background: #fafafa;
+    }
+    /* Cuando la cuadrícula es más pequeña: sin borde en la foto, solo borde exterior del producto */
+    .products-grid.grid-compact .product-img-wrap {
+      border: none !important;
+      margin-bottom: 5px;
+    }
+    .product-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .card-dots {
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      background: var(--bg-color);
+      border: var(--border-width) var(--border-style) var(--border-color);
+      padding: 0 5px;
+      font-size: 10px;
+      opacity: 0.92;
+      z-index: 2;
+    }
+    .product-badge {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      background: var(--bg-color);
+      border: var(--border-width) var(--border-style) var(--border-color);
+      padding: 1px 5px;
+      font-size: 10px;
+      max-width: calc(100% - 12px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      z-index: 2;
+    }
+    .product-badge.sold { color: #888; text-decoration: line-through; }
+    .product-badge.last { color: var(--accent-color); border-color: var(--accent-color); }
+    .product-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px 6px;
+      margin-bottom: 4px;
+      min-width: 0;
+    }
+    .product-title {
+      font-weight: bold;
+      font-size: 13px;
+      cursor: pointer;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      min-width: 0;
+    }
+    .products-grid.grid-compact .product-title { font-size: 11px; line-height: 1.25; }
+    .products-grid.grid-compact .product-price { font-size: 11px; }
+    .products-grid.grid-compact .product-desc,
+    .products-grid.grid-compact .product-specs { font-size: 10px; }
+    .products-grid.grid-compact .product-actions .btn-dashed { font-size: 10px; padding: 2px 4px; }
+    .product-title:hover { color: var(--accent-color); }
+    .product-price {
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .product-desc {
+      font-size: 11px;
+      opacity: 0.82;
+      margin-bottom: 6px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .product-specs {
+      font-size: 11px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .product-specs div { text-decoration: underline; }
+    .product-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: auto;
+      min-width: 0;
+    }
+    .product-actions .btn-dashed {
+      flex: 1;
+      min-width: 0;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Paginación mejorada */
+    .pagination-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin-top: 24px;
+      margin-bottom: 28px;
+      padding-top: 14px;
+      padding-bottom: 10px;
+      border-top: var(--border-width) var(--border-style) var(--border-color);
+    }
+    .pagination-status {
+      font-size: 12px;
+      margin-right: 4px;
+      padding: 3px 7px;
+      border: var(--border-width) var(--border-style) var(--border-color);
+      opacity: 0.9;
+    }
+    .pagination-ellipsis {
+      padding: 0 4px;
+      font-size: 12px;
+      opacity: 0.7;
+      user-select: none;
+    }
+    .page-btn {
+      min-width: 30px;
+      text-align: center;
+    }
+    .page-btn:hover:not(:disabled),
+    .page-nav-btn:hover:not(:disabled) {
+      background: #ff69b4 !important;
+      color: #ffffff !important;
+      border-color: #ff1493 !important;
+    }
+    .page-btn.page-current {
+      background: var(--accent-color) !important;
+      color: #ffffff !important;
+      border-color: var(--accent-color) !important;
+      border-style: solid !important;
+      font-weight: bold;
+    }
+
+    /* Modales */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.95);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: var(--bg-color);
+      border: var(--border-width) var(--border-style) var(--border-color);
+      width: 100%;
+      max-width: 820px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 16px;
+      position: relative;
+    }
+    .modal-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+      border-bottom: var(--border-width) var(--border-style) var(--border-color);
+    }
+    .modal-nav-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Detalle producto */
+    .detail-layout { display: flex; gap: 18px; flex-wrap: wrap; }
+    .detail-gallery {
+      flex: 1 1 340px;
+      position: relative;
+      touch-action: pan-y;
+      user-select: none;
+    }
+    .detail-img-stage {
+      position: relative;
+      border: var(--border-width) var(--border-style) var(--border-color);
+      overflow: hidden;
+    }
+    .detail-gallery img {
+      width: 100%;
+      max-height: 62vh;
+      object-fit: contain;
+      display: block;
+      -webkit-user-drag: none;
+    }
+    .gallery-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      gap: 6px;
+    }
+    .detail-info {
+      flex: 1 1 260px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .detail-info h2 { font-size: 16px; margin-bottom: 6px; overflow-wrap: anywhere; }
+    .detail-price { font-size: 15px; color: var(--accent-color); margin-bottom: 10px; }
+    .detail-text { margin-bottom: 10px; white-space: pre-line; overflow-wrap: anywhere; }
+    .detail-specs {
+      margin-bottom: 14px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-wrap: anywhere;
+    }
+    .detail-specs div { text-decoration: underline; }
+
+    /* Carrito */
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: var(--border-width) var(--border-style) var(--border-color);
+    }
+    .cart-item img {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border: var(--border-width) var(--border-style) var(--border-color);
+    }
+    .cart-total {
+      display: flex;
+      justify-content: space-between;
+      font-weight: bold;
+      padding: 12px 0;
+      font-size: 14px;
+    }
+    .form-group { margin-bottom: 8px; }
+    .form-group label { display: block; font-size: 11px; margin-bottom: 2px; }
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      padding: 5px 7px;
+      border: var(--border-width) var(--border-style) var(--border-color);
+      background: var(--bg-color);
+      color: var(--text-color);
+      font-family: inherit;
+      font-size: 12px;
+    }
+    .form-input[type="range"] {
+      padding: 2px 0;
+      cursor: pointer;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      outline: none;
+      border-color: var(--accent-color);
+    }
+
+    /* Panel Editor */
+    .editor-drawer {
+      display: none;
+      border: 1px dashed var(--accent-color);
+      padding: 12px;
+      margin-bottom: 18px;
+      background: var(--bg-color);
+    }
+    .editor-drawer.open { display: block; }
+    .editor-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .editor-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .editor-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .editor-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .editor-hint { font-size: 11px; opacity: 0.72; margin-bottom: 8px; }
+    .editor-advanced {
+      border-top: 1px dashed var(--border-color);
+      margin-top: 8px;
+      padding-top: 8px;
+    }
+    .editor-advanced summary {
+      cursor: pointer;
+      font-size: 11px;
+      opacity: 0.85;
+      margin-bottom: 6px;
+      user-select: none;
+    }
+    .wm-editor-wrap {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+    .wm-preview-box {
+      flex: 0 0 190px;
+      border: 1px dashed var(--border-color);
+      padding: 6px;
+      text-align: center;
+      background: #fafafa;
+    }
+    .wm-preview-box canvas {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      display: block;
+      border: 1px dashed var(--border-color);
+      touch-action: none;
+    }
+    .wm-preview-box canvas.draggable-wm {
+      cursor: grab;
+    }
+    .wm-preview-box canvas.draggable-wm:active {
+      cursor: grabbing;
+    }
+    .wm-controls-box {
+      flex: 1 1 320px;
+      min-width: 0;
+    }
+    .editor-prod-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px;
+      border: 1px dashed var(--border-color);
+      margin-bottom: 6px;
+      background: var(--bg-color);
+      cursor: grab;
+    }
+    .editor-prod-row.dragging {
+      opacity: 0.45;
+      border-color: var(--accent-color);
+    }
+    .editor-prod-row.drag-over {
+      border-top: 2px solid var(--accent-color);
+    }
+    .editor-row-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 200px;
+      overflow-wrap: anywhere;
+    }
+    .editor-row-thumb {
+      width: 32px;
+      height: 32px;
+      object-fit: cover;
+      border: 1px dashed var(--border-color);
+      flex-shrink: 0;
+    }
+    .editor-row-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .pos-input {
+      width: 54px;
+      padding: 2px 4px;
+      text-align: center;
+      border: 1px dashed var(--border-color);
+      background: var(--bg-color);
+      color: var(--text-color);
+      font-family: inherit;
+      font-size: 11px;
+    }
+
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        position: static;
+        height: auto;
+        padding: 12px;
+        border-right: none;
+        border-bottom: var(--border-width) var(--border-style) var(--border-color);
+      }
+      .main { width: 100%; padding: 8px 8px 36px 8px; }
+      .toolbar { padding: 4px 2px 8px 2px; margin-bottom: 10px; }
+      .products-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .products-grid.grid-large {
+        grid-template-columns: repeat(1, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .products-grid.grid-compact {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 5px;
+      }
+      .product-card.mobile-span-2 {
+        grid-column: span 2;
+      }
+      .product-card.mobile-span-3 {
+        grid-column: span 3;
+      }
+      .product-card {
+        padding: 5px;
+      }
+      .products-grid.grid-compact .product-card {
+        padding: 3px;
+      }
+      .product-img-wrap {
+        margin-bottom: 6px;
+      }
+      .product-meta {
+        flex-direction: column;
+        gap: 1px;
+      }
+      .product-title { font-size: 12px; line-height: 1.25; }
+      .product-price { font-size: 11px; }
+      .product-desc { font-size: 11px; line-height: 1.3; margin-bottom: 4px; }
+      .product-specs { font-size: 10px; line-height: 1.25; margin-bottom: 6px; }
+      .product-actions { gap: 4px; }
+      .product-actions .btn-dashed { padding: 4px 3px; font-size: 11px; }
+      .products-grid.grid-compact .product-title { font-size: 10px; }
+      .products-grid.grid-compact .product-price { font-size: 10px; }
+      .products-grid.grid-compact .product-actions .btn-dashed { font-size: 9px; padding: 3px 2px; }
+
+      /* Paginación cómoda y separada del borde inferior en celular */
+      .pagination-bar {
+        margin-top: 24px;
+        margin-bottom: 76px;
+        padding: 16px 8px 20px 8px;
+        gap: 8px;
+      }
+      .page-btn,
+      .page-nav-btn {
+        min-width: 38px;
+        min-height: 38px;
+        padding: 7px 11px;
+        font-size: 13px;
+      }
+
+      .editor-grid-2, .editor-grid-3, .editor-grid-4 { grid-template-columns: 1fr; }
+      .wm-preview-box { flex: 1 1 100%; max-width: 240px; margin: 0 auto; }
+      .modal-overlay { padding: 8px; }
+      .modal-box { padding: 12px; }
+    }
+  </style>
+  <style id="wm-dynamic-style">
+          .wm-fallback::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background-repeat: no-repeat;
+            background-position: 84% 91%;
+            background-size: 33% auto;
+            opacity: 0.9;
+            mix-blend-mode: multiply;
+            background-image: url("https://lh3.googleusercontent.com/d/1gSbd3qrpIKE3CZEK9l05hoYzsAhj5u8H");
+          }
+        </style>
+</head>
+<body data-exported="true">
+  <div class="layout">
+    <aside class="sidebar">
+      <div>
+        <div class="site-title rainbow-active" id="storeTitleBtn">nikiri — shop</div>
+        <div class="featured-box">
+          <img id="featuredImg" src="https://lh3.googleusercontent.com/d/19tRUdMH4rIgoPSqcTEWF5arrWYZpVMWs" alt="Portada">
+        </div>
+        <ul class="category-list" id="categoryList"></ul>
+      </div>
+      <div class="sidebar-bio" id="sidebarBio">one-of-a-kind pieces handmade in Buenos Aires from reclaimed textiles and found objects.<br><br>worldwide shipping · studio pickup in Boedo, Buenos Aires.<br><a href="https://instagram.com/nikiri__" target="_blank">@nikiri__</a></div>
+    </aside>
+
+    <main class="main" id="mainContainer">
+      <div class="toolbar">
+        <span id="currentViewLabel">Headpieces</span>
+        <div class="toolbar-actions">
+          <div class="grid-zoom-group" title="Cambiar tamaño de cuadrícula y páginas">
+            <span class="grid-zoom-label" id="gridZoomLabel">grid:</span>
+            <button class="btn-dashed" id="gridSmallerBtn" title="Achicar cuadrícula (más piezas por página)">−</button>
+            <button class="btn-dashed" id="gridLargerBtn" title="Agrandar cuadrícula (menos piezas por página)">+</button>
+          </div>
+          <button class="btn-dashed" id="currencyToggleBtn">currency: USD</button>
+          <button class="btn-dashed primary" id="cartBtn"><span id="cartBtnLabel">bag</span> (<span id="cartCount">0</span>)</button>
+          <button class="btn-dashed" id="toggleEditorBtn" style="display: none;">[+ editar tienda]</button>
+        </div>
+      </div>
+
+      <!-- PANEL DE EDICIÓN -->
+      <section class="editor-drawer" id="editorDrawer">
+        <div class="modal-header">
+          <strong>modo edición — archivo &amp; tienda</strong>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-dashed primary" id="exportHtmlBtn">[↓ exportar html]</button>
+            <button class="btn-dashed" id="closeEditorBtn">cerrar</button>
+          </div>
+        </div>
+
+        <div class="editor-tabs">
+          <button class="btn-dashed rainbow-active" data-tab="tab-products">piezas (<span id="editorCountBadge">58</span>)</button>
+          <button class="btn-dashed" data-tab="tab-categories">categorías</button>
+          <button class="btn-dashed" data-tab="tab-watermark">marca de agua</button>
+          <button class="btn-dashed" data-tab="tab-settings">tienda &amp; estética</button>
+        </div>
+
+        <!-- Tab Productos -->
+        <div class="editor-tab-content" id="tab-products" style="display: block;">
+          <div style="border:1px dashed var(--border-color); padding:10px; margin-bottom:12px;">
+            <strong id="prodFormHeading">cargar pieza (próximo número en esta categoría: #<span id="nextNumPreview">358</span>)</strong>
+            <div class="editor-hint">Cada categoría tiene su propia numeración (Tocados desde #300, Indumentaria desde #100). Arriba va el más alto. Si dejás el inglés vacío, se traduce solo.</div>
+            <input type="hidden" id="editProdId" value="">
+
+            <div class="editor-grid-3" style="margin-top:6px;">
+              <div class="form-group">
+                <label>qué es la pieza — va entre () *</label>
+                <input class="form-input" id="editProdType" placeholder="Ej: peineta / hebilla / vestido">
+              </div>
+              <div class="form-group">
+                <label>categoría</label>
+                <select class="form-select" id="editProdCat"><option value="tocados-298">Tocados (desde #300)</option><option value="indumentaria-100">Indumentaria (desde #100)</option></select>
+              </div>
+              <div class="form-group">
+                <label>estado</label>
+                <select class="form-select" id="editProdStatus">
+                  <option value="disponible">disponible</option>
+                  <option value="ultimo">última pieza</option>
+                  <option value="pedido">a pedido</option>
+                  <option value="vendido">vendido (archivo)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="editor-grid-4">
+              <div class="form-group">
+                <label>precio ARS ($)</label>
+                <input class="form-input" type="number" id="editProdPriceArs" placeholder="40000">
+              </div>
+              <div class="form-group">
+                <label>precio USD (u$d)</label>
+                <input class="form-input" type="number" id="editProdPriceUsd" placeholder="50">
+              </div>
+              <div class="form-group">
+                <label>talle / size</label>
+                <input class="form-input" id="editProdSize" placeholder="Ej: S / M / L / única">
+              </div>
+              <div class="form-group">
+                <label>medidas (agrega "cm" solo)</label>
+                <input class="form-input" id="editProdMeasurements" placeholder="Ej: 20 x 10">
+              </div>
+            </div>
+
+            <div class="editor-grid-2">
+              <div class="form-group">
+                <label>mes de creación (auto — editable)</label>
+                <select class="form-select" id="editProdMonth">
+                  <option value="">sin mes</option>
+                  <option value="01">enero</option>
+                  <option value="02">febrero</option>
+                  <option value="03">marzo</option>
+                  <option value="04">abril</option>
+                  <option value="05">mayo</option>
+                  <option value="06">junio</option>
+                  <option value="07">julio</option>
+                  <option value="08">agosto</option>
+                  <option value="09">septiembre</option>
+                  <option value="10">octubre</option>
+                  <option value="11">noviembre</option>
+                  <option value="12">diciembre</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>año de creación (auto — editable)</label>
+                <select class="form-select" id="editProdYear"><option value="">sin año</option><option value="2027">2027</option><option value="2026">2026</option><option value="2025">2025</option><option value="2024">2024</option><option value="2023">2023</option><option value="2022">2022</option><option value="2021">2021</option><option value="2020">2020</option><option value="2019">2019</option><option value="2018">2018</option></select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>links de Drive o imágenes (separados por coma o renglón)</label>
+              <textarea class="form-textarea" id="editProdImages" rows="2" placeholder="https://drive.google.com/file/d/..., https://drive.google.com/file/d/..."></textarea>
+            </div>
+
+            <div class="form-group">
+              <label>descripción / materiales (opcional — se traduce solo al inglés)</label>
+              <input class="form-input" id="editProdDesc" placeholder="Ej: hecha a mano con descartes textiles">
+            </div>
+
+            <details class="editor-advanced">
+              <summary>+ opciones manuales (número fijo o traducción EN personalizada)</summary>
+              <div class="editor-grid-3">
+                <div class="form-group">
+                  <label>número manual (opcional)</label>
+                  <input class="form-input" id="editProdNum" placeholder="Ej: #100 (vacío = auto)">
+                </div>
+                <div class="form-group">
+                  <label>qué es en inglés (opcional)</label>
+                  <input class="form-input" id="editProdTypeEn" placeholder="Vacío = traducción auto">
+                </div>
+                <div class="form-group">
+                  <label>descripción en inglés (opcional)</label>
+                  <input class="form-input" id="editProdDescEn" placeholder="Vacío = traducción auto">
+                </div>
+              </div>
+            </details>
+
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
+              <button class="btn-dashed primary" id="saveProdTopBtn">guardar arriba (siguiente nº)</button>
+              <button class="btn-dashed" id="saveProdBottomBtn">guardar al final (archivo)</button>
+              <button class="btn-dashed" id="resetProdFormBtn">limpiar</button>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+            <span class="editor-hint" style="margin:0;">Mostrando lista de: <strong id="editorActiveCatLabel">Tocados</strong> (arrastrá o usá ↑ ↓ para ordenar)</span>
+          </div>
+          <div id="editorProdList"></div>
+        </div>
+
+        <!-- Tab Categorías -->
+        <div class="editor-tab-content" id="tab-categories" style="display:none;">
+          <div class="editor-grid-3" style="margin-bottom:10px;">
+            <input class="form-input" id="newCatInput" placeholder="Categoría ES (ej: Accesorios)">
+            <input class="form-input" id="newCatEnInput" placeholder="Categoría EN (vacío = traduce solo)">
+            <div style="display:flex; gap:8px;">
+              <input class="form-input" type="number" id="newCatStartInput" placeholder="Nº inicial (ej: 1)" value="1">
+              <button class="btn-dashed primary" id="addCatBtn">agregar</button>
+            </div>
+          </div>
+          <div class="editor-hint">Cada categoría numera sus piezas por separado empezando desde su <b>nº inicial</b> (el más alto queda arriba).</div>
+          <div id="editorCatList"></div>
+        </div>
+
+        <!-- Tab Marca de Agua -->
+        <div class="editor-tab-content" id="tab-watermark" style="display:none;">
+          <div class="editor-hint">Elegí entre patrón repetido, <b>1 solo texto</b> o <b>1 sola foto/logo</b> con posición libre (podés arrastrarlo directo sobre la vista previa). Se guarda al exportar.</div>
+          <div class="wm-editor-wrap">
+            <div class="wm-preview-box">
+              <canvas id="wmPreviewCanvas" width="320" height="400" class="draggable-wm"></canvas>
+              <div id="wmPreviewHint" style="font-size:10px; opacity:0.75; margin-top:4px;">arrastrá el texto/foto sobre el cuadro para moverlo</div>
+            </div>
+            <div class="wm-controls-box">
+              <div class="editor-grid-3">
+                <div class="form-group">
+                  <label>estado</label>
+                  <select class="form-select" id="wmEnabled">
+                    <option value="true">activada</option>
+                    <option value="false">desactivada (sin marca)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>tipo de marca</label>
+                  <select class="form-select" id="wmMode">
+                    <option value="pattern">patrón repetido (múltiple)</option>
+                    <option value="single-text">1 solo texto (posición libre)</option>
+                    <option value="single-image">1 sola foto / logo (posición libre)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>efecto de fusión (blend)</label>
+                  <select class="form-select" id="wmBlendMode">
+                    <option value="source-over">normal (source-over)</option>
+                    <option value="multiply">multiplicar (multiply)</option>
+                    <option value="screen">trama (screen)</option>
+                    <option value="overlay">superponer (overlay)</option>
+                    <option value="darken">oscurecer (darken)</option>
+                    <option value="lighten">aclarar (lighten)</option>
+                    <option value="color-dodge">sobreexponer (color-dodge)</option>
+                    <option value="color-burn">subexponer (color-burn)</option>
+                    <option value="hard-light">luz fuerte (hard-light)</option>
+                    <option value="soft-light">luz suave (soft-light)</option>
+                    <option value="difference">diferencia (difference)</option>
+                    <option value="exclusion">exclusión (exclusion)</option>
+                    <option value="hue">tono (hue)</option>
+                    <option value="saturation">saturación (saturation)</option>
+                    <option value="color">color (color)</option>
+                    <option value="luminosity">luminosidad (luminosity)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Controles de texto (patrón o 1 solo texto) -->
+              <div id="wmTextFieldsGroup" style="display: none;">
+                <div class="editor-grid-3">
+                  <div class="form-group">
+                    <label>texto de marca</label>
+                    <input class="form-input" id="wmText" placeholder="nikiri">
+                  </div>
+                  <div class="form-group">
+                    <label>tipografía de marca de agua</label>
+                    <select class="form-select" id="wmFont">
+                      <option value="Arial, Helvetica, sans-serif">Arial / Helvetica</option>
+                      <option value="'Courier New', Courier, monospace">Courier New (Mono)</option>
+                      <option value="'Times New Roman', Times, serif">Times New Roman</option>
+                      <option value="Verdana, Geneva, sans-serif">Verdana</option>
+                      <option value="Georgia, serif">Georgia</option>
+                      <option value="Impact, Charcoal, sans-serif">Impact</option>
+                      <option value="'Comic Sans MS', cursive, sans-serif">Comic Sans MS</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>grosor de letra</label>
+                    <select class="form-select" id="wmBold">
+                      <option value="true">negrita (bold)</option>
+                      <option value="false">normal</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Controles de foto/logo (1 sola foto) -->
+              <div id="wmImageFieldsGroup" style="display: block;">
+                <div class="editor-grid-2">
+                  <div class="form-group">
+                    <label>link de foto / logo (Drive o URL)</label>
+                    <input class="form-input" id="wmImageUrl" placeholder="https://drive.google.com/file/d/... o URL PNG/JPG">
+                  </div>
+                  <div class="form-group">
+                    <label>o subir foto/logo desde dispositivo</label>
+                    <input class="form-input" type="file" id="wmImageFile" accept="image/*" style="padding:3px;">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Posición libre para 1 solo texto / 1 sola foto -->
+              <div id="wmSinglePosGroup" style="display: block; border: 1px dashed var(--border-color); padding: 8px; margin-bottom: 8px;">
+                <div class="editor-grid-2">
+                  <div class="form-group" style="margin-bottom:4px;">
+                    <label>posición horizontal (X): <strong id="wmPosXVal">84</strong>%</label>
+                    <input class="form-input" type="range" id="wmPosX" min="0" max="100" step="1">
+                  </div>
+                  <div class="form-group" style="margin-bottom:4px;">
+                    <label>posición vertical (Y): <strong id="wmPosYVal">91</strong>%</label>
+                    <input class="form-input" type="range" id="wmPosY" min="0" max="100" step="1">
+                  </div>
+                </div>
+                <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center; font-size:11px;">
+                  <span style="opacity:0.75;">atajos:</span>
+                  <button type="button" class="btn-dashed" data-wm-preset="15,12">arriba izq.</button>
+                  <button type="button" class="btn-dashed" data-wm-preset="85,12">arriba der.</button>
+                  <button type="button" class="btn-dashed" data-wm-preset="50,50">centro</button>
+                  <button type="button" class="btn-dashed" data-wm-preset="15,88">abajo izq.</button>
+                  <button type="button" class="btn-dashed" data-wm-preset="85,88">abajo der.</button>
+                </div>
+              </div>
+
+              <div class="editor-grid-3">
+                <div class="form-group" id="wmDensityGroup" style="display: none;">
+                  <label>cantidad de nikiris: <strong id="wmDensityVal">5</strong>/10</label>
+                  <input class="form-input" type="range" id="wmDensity" min="1" max="10" step="1">
+                </div>
+                <div class="form-group" id="wmTextSizeGroup" style="display: none;">
+                  <label>tamaño de texto: <strong id="wmSizeVal">6.5</strong>%</label>
+                  <input class="form-input" type="range" id="wmSize" min="3" max="24" step="0.5">
+                </div>
+                <div class="form-group" id="wmImageSizeGroup" style="display: block;">
+                  <label>tamaño de foto: <strong id="wmImageSizeVal">33</strong>%</label>
+                  <input class="form-input" type="range" id="wmImageSize" min="5" max="90" step="1">
+                </div>
+                <div class="form-group">
+                  <label>ángulo: <strong id="wmAngleVal">0</strong>°</label>
+                  <input class="form-input" type="range" id="wmAngle" min="-180" max="180" step="5">
+                </div>
+              </div>
+
+              <div class="editor-grid-4">
+                <div class="form-group" id="wmColorGroup" style="display: none;">
+                  <label>color texto (relleno)</label>
+                  <input class="form-input" type="color" id="wmColor">
+                </div>
+                <div class="form-group">
+                  <label>opacidad: <strong id="wmOpacityVal">90</strong>%</label>
+                  <input class="form-input" type="range" id="wmOpacity" min="0" max="100" step="2">
+                </div>
+                <div class="form-group" id="wmStrokeColorGroup" style="display: none;">
+                  <label>color borde (contorno)</label>
+                  <input class="form-input" type="color" id="wmStrokeColor">
+                </div>
+                <div class="form-group" id="wmStrokeOpacityGroup" style="display: none;">
+                  <label>opacidad borde: <strong id="wmStrokeOpacityVal">28</strong>%</label>
+                  <input class="form-input" type="range" id="wmStrokeOpacity" min="0" max="100" step="2">
+                </div>
+              </div>
+
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+                <button class="btn-dashed primary" id="saveWatermarkBtn">aplicar marca de agua a las fotos</button>
+                <button class="btn-dashed" id="resetWatermarkBtn">valores originales</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab Configuración & Estética -->
+        <div class="editor-tab-content" id="tab-settings" style="display: none;">
+          <div class="editor-grid-3">
+            <div class="form-group">
+              <label>título de la tienda (ES)</label>
+              <input class="form-input" id="cfgTitle">
+            </div>
+            <div class="form-group">
+              <label>título de la tienda (EN — opcional)</label>
+              <input class="form-input" id="cfgTitleEn" placeholder="nikiri — shop">
+            </div>
+            <div class="form-group">
+              <label>piezas por página (base normal 3 cols)</label>
+              <input class="form-input" type="number" id="cfgPerPage" min="1" max="100" placeholder="9">
+            </div>
+          </div>
+          <div class="editor-grid-2">
+            <div class="form-group">
+              <label>whatsapp (código país + área + número, sin +)</label>
+              <input class="form-input" id="cfgWhatsapp" placeholder="5491132576567">
+            </div>
+            <div class="form-group">
+              <label>link externo opcional (PayPal / Empretienda / IG)</label>
+              <input class="form-input" id="cfgPayLink" placeholder="https://paypal.me/...">
+            </div>
+            <div class="form-group">
+              <label>imagen de portada fija</label>
+              <input class="form-input" id="cfgDefaultImg">
+            </div>
+            <div class="form-group">
+              <label>tipografía</label>
+              <select class="form-select" id="cfgFont">
+                <option value="Arial, Helvetica, sans-serif">Arial / Helvetica</option>
+                <option value="'Courier New', Courier, monospace">Courier New (Mono)</option>
+                <option value="'Times New Roman', Times, serif">Times New Roman</option>
+                <option value="Verdana, Geneva, sans-serif">Verdana</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="editor-grid-3">
+            <div class="form-group">
+              <label>color fondo</label>
+              <input class="form-input" type="color" id="cfgBg">
+            </div>
+            <div class="form-group">
+              <label>color texto</label>
+              <input class="form-input" type="color" id="cfgText">
+            </div>
+            <div class="form-group">
+              <label>color acento</label>
+              <input class="form-input" type="color" id="cfgAccent">
+            </div>
+          </div>
+
+          <div class="editor-grid-3">
+            <div class="form-group">
+              <label>estilo de líneas de borde</label>
+              <select class="form-select" id="cfgBorderStyle">
+                <option value="dashed">punteada (dashed)</option>
+                <option value="solid">continua (solid)</option>
+                <option value="dotted">puntos (dotted)</option>
+                <option value="double">doble (double)</option>
+                <option value="none">sin bordes</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>grosor de líneas</label>
+              <select class="form-select" id="cfgBorderWidth">
+                <option value="1px">1px (fino)</option>
+                <option value="2px">2px (medio)</option>
+                <option value="3px">3px (grueso)</option>
+                <option value="0px">0px (oculto)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>color de líneas de borde</label>
+              <input class="form-input" type="color" id="cfgBorderColor">
+            </div>
+          </div>
+
+          <div class="editor-grid-2">
+            <div class="form-group">
+              <label>texto lateral / info envíos ES (permite HTML simple)</label>
+              <textarea class="form-textarea" id="cfgBio" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+              <label>texto lateral / info envíos EN (opcional)</label>
+              <textarea class="form-textarea" id="cfgBioEn" rows="3"></textarea>
+            </div>
+          </div>
+          <button class="btn-dashed primary" id="saveSettingsBtn">aplicar estética y datos</button>
+          <button class="btn-dashed" id="resetLocalBtn" style="margin-left:8px;">restaurar datos de fábrica</button>
+        </div>
+      </section>
+
+      <!-- GRILLA DE PRODUCTOS -->
+      <div class="products-grid" id="productsGrid"></div>
+
+      <!-- PAGINACIÓN MEJORADA -->
+      <nav class="pagination-bar" id="paginationBar" style="display: flex;"></nav>
+    </main>
+  </div>
+
+  <!-- MODAL DETALLE DE PRODUCTO -->
+  <div class="modal-overlay" id="detailModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-nav-group">
+          <button class="btn-dashed" id="detailPrevProdBtn">← prev</button>
+          <button class="btn-dashed" id="detailNextProdBtn">next →</button>
+          <span id="detailCatLabel" style="font-size:11px; opacity:0.8;">detalle</span>
+        </div>
+        <button class="btn-dashed" id="closeDetailBtn">x</button>
+      </div>
+      <div class="detail-layout">
+        <div class="detail-gallery" id="detailGalleryBox">
+          <div class="detail-img-stage" id="detailImgStage">
+            <img id="detailImg" src="" alt="">
+          </div>
+          <div class="gallery-nav" id="detailGalleryNav">
+            <button class="btn-dashed" id="detailPrevBtn">←</button>
+            <span id="detailCounter">1 / 1</span>
+            <button class="btn-dashed" id="detailNextBtn">→</button>
+          </div>
+        </div>
+        <div class="detail-info">
+          <div>
+            <h2 id="detailTitle"></h2>
+            <div class="detail-price" id="detailPrice"></div>
+            <div class="detail-text" id="detailDesc"></div>
+            <div class="detail-specs" id="detailSpecs"></div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <button class="btn-dashed primary" id="detailAddCartBtn">+ add to bag</button>
+            <button class="btn-dashed" id="detailDirectWaBtn">inquire about this piece via whatsapp</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CARRITO -->
+  <div class="modal-overlay" id="cartModal">
+    <div class="modal-box" style="max-width:520px;">
+      <div class="modal-header">
+        <strong id="cartModalTitle">your shopping bag</strong>
+        <button class="btn-dashed" id="closeCartBtn">x</button>
+      </div>
+      <div id="cartItemsList"></div>
+      <div class="cart-total">
+        <span id="cartTotalLabel">estimated total:</span>
+        <span id="cartTotalAmount">$0</span>
+      </div>
+      <div class="form-group">
+        <label id="buyerNameLabel">your name / @instagram</label>
+        <input class="form-input" id="buyerName" placeholder="e.g. @yourusername">
+      </div>
+      <div class="form-group">
+        <label id="buyerShippingLabel">delivery / shipping</label>
+        <select class="form-select" id="buyerShipping"><option value="Studio pickup in Boedo (Buenos Aires)">Studio pickup in Boedo (Buenos Aires)</option><option value="Correo Argentino Shipping (Argentina)">Correo Argentino Shipping (Argentina)</option><option value="International Shipping (DHL / Postal)">International Shipping (DHL / Postal)</option></select>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
+        <button class="btn-dashed primary" id="checkoutWaBtn">complete order via whatsapp →</button>
+        <a class="btn-dashed" id="checkoutPayLink" href="#" target="_blank" style="text-align:center; text-decoration:none; display:none;">go to external payment link →</a>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="plumas-canvas" width="1536" height="807"></canvas>
+
+  <!-- DATOS INCRUSTADOS DE LA TIENDA -->
+  <script type="application/json" id="store-embedded-data">
+{
+  "theme": {
+    "bg": "#ffffff",
+    "text": "#111111",
+    "accent": "#ff1493",
+    "borderColor": "#111111",
+    "borderStyle": "dashed",
+    "borderWidth": "1px",
+    "font": "Arial, Helvetica, sans-serif"
+  },
+  "watermark": {
+    "enabled": true,
+    "mode": "single-image",
+    "text": "nikiri",
+    "imageUrl": "https://lh3.googleusercontent.com/d/1gSbd3qrpIKE3CZEK9l05hoYzsAhj5u8H",
+    "posX": 84,
+    "posY": 91,
+    "imageSize": 33,
+    "density": 5,
+    "fontSize": 6.5,
+    "angle": 0,
+    "color": "#ffffff",
+    "opacity": 0.9,
+    "strokeColor": "#000000",
+    "strokeOpacity": 0.28,
+    "blendMode": "multiply",
+    "font": "Arial, Helvetica, sans-serif",
+    "bold": true
+  },
+  "settings": {
+    "title": "nikiri — tienda",
+    "titleEn": "nikiri — shop",
+    "itemsPerPage": 9,
+    "whatsapp": "5491132576567",
+    "payLink": "",
+    "defaultImg": "https://lh3.googleusercontent.com/d/19tRUdMH4rIgoPSqcTEWF5arrWYZpVMWs",
+    "bioHtml": "piezas únicas hechas a mano en Buenos Aires a partir de descartes textiles y objetos encontrados.<br><br>envíos a todo el país y el mundo · retiro por Boedo, CABA.<br><a href='https://instagram.com/nikiri__' target='_blank'>@nikiri__</a>",
+    "bioHtmlEn": "one-of-a-kind pieces handmade in Buenos Aires from reclaimed textiles and found objects.<br><br>worldwide shipping · studio pickup in Boedo, Buenos Aires.<br><a href='https://instagram.com/nikiri__' target='_blank'>@nikiri__</a>"
+  },
+  "categories": [
+    {
+      "id": "tocados-298",
+      "name": "Tocados",
+      "nameEn": "Headpieces",
+      "startNumber": 300
+    },
+    {
+      "id": "indumentaria-100",
+      "name": "Indumentaria",
+      "nameEn": "Clothing",
+      "startNumber": 100
+    }
+  ],
+  "products": [
+    {
+      "id": "p-1798386376026",
+      "itemType": "peineta",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 40000,
+      "priceUsd": 60,
+      "status": "ultimo",
+      "size": "M",
+      "measurements": "12 x 10",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1qSFD_f33dBKgV0I30w-YQTBqZEd5W-6V",
+        "https://lh3.googleusercontent.com/d/1fAzsyvMEKsBjb7riW6FIiA0AHE8Dfi1m"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798387344775",
+      "itemType": "peineta",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 40000,
+      "priceUsd": 60,
+      "status": "ultimo",
+      "size": "M",
+      "measurements": "12 x 10",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1pJjO4HPEms7iBpqYzc-3IFDk2YeobRnd",
+        "https://lh3.googleusercontent.com/d/1cTs8Uk5Qa5tOIjgk_r9SFZ6wDGCIHn46"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798387855459",
+      "itemType": "broche y hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 90000,
+      "priceUsd": 100,
+      "status": "ultimo",
+      "size": "XL",
+      "measurements": "20 x 15",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1uXDXsZNl0ZeyA5_579KX2E8fhBLDTsRM",
+        "https://lh3.googleusercontent.com/d/1xqlEue3fDGeWQPSWG6QsasrraT1hQJAD",
+        "https://lh3.googleusercontent.com/d/1MSQ8nWS3-dDFIJNA1Zu-ZMVk5ez7Yh83"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798387722455",
+      "itemType": "peineta",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 40000,
+      "priceUsd": 70,
+      "status": "ultimo",
+      "size": "L",
+      "measurements": "20 x 12",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1vx-Ht1C93ICPrrhy_d5qjRQcrI-tw4AY",
+        "https://lh3.googleusercontent.com/d/1es0EAA2T47FuTEpxofVE4cnrZJXMs0my",
+        "https://lh3.googleusercontent.com/d/194qJk1vO82HlYd0guz5GZNUkDIke-UMd"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798581792545",
+      "itemType": "peineta",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 40000,
+      "priceUsd": 70,
+      "status": "vendido",
+      "size": "L",
+      "measurements": "12 x 7",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1bMfhxOCzhoP_3Ucn28F3vFGo_f-37JH6",
+        "https://lh3.googleusercontent.com/d/1VStxB12zF7iRhcbL5wE6ckn_U4_MtHxH",
+        "https://lh3.googleusercontent.com/d/19AUYEQbQWiq0IDZj6b22nt0L9SJWom7J"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798386519982",
+      "itemType": "peineta",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 40000,
+      "priceUsd": 60,
+      "status": "ultimo",
+      "size": "M",
+      "measurements": "14 x 7",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1YQkbwdR8vnWRBxEBrY49Ap46CmoCuD8r",
+        "https://lh3.googleusercontent.com/d/1jrwZk8gvSq3ziivgzH5pWEISv_curQ_4"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798581846182",
+      "itemType": "peineta",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 40000,
+      "priceUsd": 50,
+      "status": "vendido",
+      "size": "M",
+      "measurements": "14 x 7",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1tsjO_CPMWatRcgQomrZRiIPpJYMh2YdY"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798388712924",
+      "itemType": "peineta",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 50000,
+      "priceUsd": 80,
+      "status": "ultimo",
+      "size": "L",
+      "measurements": "20 x 10",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/18DifT04BcZWOSDMKRRTfIwU5pUzz9zq6",
+        "https://lh3.googleusercontent.com/d/19p5DAXdwT4raGnGRjGfxj_wQw7CYbn3O",
+        "https://lh3.googleusercontent.com/d/11MNezg6O8iIWysiF5flsV4r780Rq0_T1",
+        "https://lh3.googleusercontent.com/d/13Rn_OMGUwafXJfQhEF1BBAwG3ekIFDBe",
+        "https://lh3.googleusercontent.com/d/1reSJs2xkoH9NmS2lOVpf4QA5rNDb8htJ"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798388141016",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 40000,
+      "priceUsd": 70,
+      "status": "ultimo",
+      "size": "M",
+      "measurements": "18 x 10",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1wHzidX5JElIkmb2bbMSjLNphPyC6TVGR",
+        "https://lh3.googleusercontent.com/d/1eZiN8KbDPA6KZDT026XILKiGKLkCmuDs",
+        "https://lh3.googleusercontent.com/d/1cLq-iC3U1yzDv5iGOtOwfvnCultQYljx"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798388436363",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 35000,
+      "priceUsd": 50,
+      "status": "ultimo",
+      "size": "S",
+      "measurements": "10 x 7",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1mu7lPEvdpXcIKD0M2QCEa6otg0abCbDo",
+        "https://lh3.googleusercontent.com/d/1rRA_IrjpTKn1Bn8-icOD8y95dL-RLuIE"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798388568541",
+      "itemType": "peineta",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 60000,
+      "priceUsd": 70,
+      "status": "ultimo",
+      "size": "M",
+      "measurements": "10 x 14",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1gSFz28CRSILBq8vY80qzqbzvidG5Bd23",
+        "https://lh3.googleusercontent.com/d/1t4mNyO2oN-PnVJSTUlvMX1rtVwSxxsk1",
+        "https://lh3.googleusercontent.com/d/18AdtupWTIIAYLAGQ-lEr8HPb48qA5PaT",
+        "https://lh3.googleusercontent.com/d/1_8nkVh-kLPkpjaVhK8hSl-RJBeTh5O6h"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798486732251",
+      "itemType": "peineta",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 40000,
+      "priceUsd": 60,
+      "status": "vendido",
+      "size": "M",
+      "measurements": "14 x 7",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1rtsludFQwJSoH5btcaA5AegBAGtM6Qep",
+        "https://lh3.googleusercontent.com/d/1VZ3M0lktH4cr6INXJhUV3TBOrYjix0v1",
+        "https://lh3.googleusercontent.com/d/1RjAqzbEWnep3ZfBD2CDYMeaW2Xgdz9nz"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798487045415",
+      "itemType": "peineta",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 40000,
+      "priceUsd": 50,
+      "status": "vendido",
+      "size": "M",
+      "measurements": "14 x 7",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/16EPIFDhek-jMd_eI8NjKT31d7e4dOgGP",
+        "https://lh3.googleusercontent.com/d/1AM9VYvF6dwtTx54z8MjL2hJOMBtP3d8N"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798487255225",
+      "itemType": "peineta",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 35000,
+      "priceUsd": 40,
+      "status": "vendido",
+      "size": "S",
+      "measurements": "12 x 7",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1SALCfVNYuRNXhcqkJcJkfhznxFFtYPjA",
+        "https://lh3.googleusercontent.com/d/1UHab0tavtRCIH70sWhZOS_ks_M_d0k-o"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798487760376",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 35000,
+      "priceUsd": 40,
+      "status": "vendido",
+      "size": "S",
+      "measurements": "10 x 7",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1VxiGbCXdXUdWRmOzBRj0xO3Wj3-xMFM5"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798487483387",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 35000,
+      "priceUsd": 40,
+      "status": "vendido",
+      "size": "S",
+      "measurements": "10 x 7",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/18aPBYND4CFwfV80bDS1UhNkE5J4lz3g7"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798487149932",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 40000,
+      "priceUsd": 60,
+      "status": "vendido",
+      "size": "L",
+      "measurements": "20 x 12",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1MS5KgzHEMJvQbaH-Q_URxnacA0hrPDfB",
+        "https://lh3.googleusercontent.com/d/1xbOIM3aiiywZb8lPK58u3vL7ooyt87Rn",
+        "https://lh3.googleusercontent.com/d/1-obF9AxNsvZ6WXSk_NzLMqfD5PWlNHjd"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798640428783",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 40000,
+      "priceUsd": 60,
+      "status": "vendido",
+      "size": "L",
+      "measurements": "",
+      "createdMonth": "11",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1XkGdnRSwm68oVFoSwaN7nEROQUbKJAmV",
+        "https://lh3.googleusercontent.com/d/1h4nx_qVXLtyq30MVtTgrBg1eQ_ks27J1"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798640465734",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "09",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1wVMARsRUmlsl9IGJU3R_wV3J7rT68pHN",
+        "https://lh3.googleusercontent.com/d/1S8YPYgbyshPAkoQ2Llv4R316IBDxCNE2"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798641413103",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "09",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1VFiiisXMfV9iJ4IItyi9MUOTrtRQmMzd"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798641432988",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "09",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/11D7yCFOETp7biLiHymLiQtBruAhM-Jt7"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798641448944",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "09",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1gBizUlHwvGC0AgQ9TX6Bgq62C1W71kyv"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798641468575",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "09",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1gDKuFuRzI9sO8gKWFzthoLE_BRSOne0B"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798642792432",
+      "itemType": "ageneradas",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "06",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1vuZV7TQTP_z5IxAEZi187FDkQU8gmQ55"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798642820401",
+      "itemType": "ageneradas",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "06",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/10brlPUk9JMtOgTLimoHSR_kAMI-hkcKi",
+        "https://lh3.googleusercontent.com/d/1-B-nyLKlOOA_76e1j0OzXpRAN5SsYufF"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798642836056",
+      "itemType": "ageneradas",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "06",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1qBIS_srP0HOekWEXH0WdUZAwxMSl6qXh"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798643719058",
+      "itemType": "ageneradas",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "06",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1Wd4TrHJmBBRGqYbBr5YWuT6MfIrB0p_r",
+        "https://lh3.googleusercontent.com/d/1eo6JY2-cv77xX_Ce7IP-mdYXtWHmi6Jg"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798642847578",
+      "itemType": "ageneradas",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "06",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1HWYd2Npvh9I1ojkZrl9u2R17Kat8Cuyg"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798642866103",
+      "itemType": "ageneradas",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "06",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1cQ1gJ77u2UDPJgAqt_AeaavRY8X22lZt"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798642893168",
+      "itemType": "ageneradas",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "06",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1csSbgh8pvqER_QMTh9q8g-dwSMve04XI"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798642945378",
+      "itemType": "agenerads",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "06",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1Y6b8jWOEkLpUGbninDFtYt45GlmcAwih"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798645318057",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "05",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1uy3hY1E92cOOUmDP139NOoGt7sTcwe5C",
+        "https://lh3.googleusercontent.com/d/1BPFbDkD-qZGn9xdKiDX0ONPHCPLNT37F"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798645263465",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "05",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/15tlRsTBGo6gTXMs0gIS9SZB4nLGX2x_g",
+        "https://lh3.googleusercontent.com/d/1hSrAyIrql3GKlOI94PQvtLRTLSah_qbX"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798645559919",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "05",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1P1pyMhP5X8rLven-WqCbtYWmboUKUMce"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798645338343",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "05",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1OIC_TCzEgN-fKR_7c7XGfXBD6TmNap_E"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798645377916",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "05",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1aR1o76mh5N1uWK8nSbJu91UUpwDtInTx"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798645402229",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "05",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1T1swALdgHqpQim9VCCzTq_5FAYsr2niU"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798645445744",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "05",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1eM09wq-JHdoXnc0ORPG2of_hFTRtaprK"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798645365225",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "05",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1VGhaLD27do623dz0qnOZ28H3RX14H4By"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798643471112",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "04",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1iGeMQzkJq-gH4iB92Aa789bry29C_xSa"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798643492814",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1qP-Y4Mh7XaFT-wQDjBbCePWpmMN_P9Xx"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798643512693",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "04",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1jhvGEm3S-FqVwo8_Ks28S76ZGVGBgy4Z"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798643527732",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "04",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1nKnVHVFebSsrfd_rOqyqCPo_BClch_UO",
+        "https://lh3.googleusercontent.com/d/1Q1z1Dqv8eFyPmkcp9ak0I0uoZbaZt0XW"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798643562095",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "04",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1xfPqY_aB6-09M30ksdMwZwSIt-MeFRAd"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798643579900",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "04",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1fGrsaSfW5SkvyFbtfD_IUyrvISiDoyq9"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798643594884",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "04",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1_3V6tT3aqWiN0eP1zTvv8Gl_Y0laTiJ1"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798643639593",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "04",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1QnMCraC9BIaYvNFjHF2hSSV-mL79jEpV",
+        "https://lh3.googleusercontent.com/d/13bZg9DBrA_joQw1CwR2-AoZFFpUQcWCi",
+        "https://lh3.googleusercontent.com/d/1ng0pDLrazZ5qkwAy64W39z4Ha7OVB6Fq"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798646776690",
+      "itemType": "sombrero",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "03",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1cNeawPiYqJLBZZdAVpMfB5z18VuUXvEZ",
+        "https://lh3.googleusercontent.com/d/14xjE475BvcepDleKlKOS4H1G88NdYa__",
+        "https://lh3.googleusercontent.com/d/1c8gmzcNXhGbMkh-eU0vgyhDxVDhtgFvD"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798646743516",
+      "itemType": "perro",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "03",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1w9Kxdr3Eiga1x_Ta6Cskte2KSgM7Jaqg",
+        "https://lh3.googleusercontent.com/d/1S0BxsO5Pt-li3Xuj8n8z2bZ-yBHlo7fK",
+        "https://lh3.googleusercontent.com/d/1Uxxyos_50hMFWXdELe5_f_XfqHhg4SJC",
+        "https://lh3.googleusercontent.com/d/1ENaMdJhhkxBwMEECgS_fy_RDQA3Z3CAV",
+        "https://lh3.googleusercontent.com/d/1YpFIJzJEkZRHG08-GJ5uCVmknJWiKxAC"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798645884026",
+      "itemType": "tocado",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "02",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1gzcQKjGwker2yRN0BxyW_BacyappsnIb",
+        "https://lh3.googleusercontent.com/d/1z5Tc0b0dPuRddnSrcPpScOpu2LUQWpB6",
+        "https://lh3.googleusercontent.com/d/1Vvb_8XLvp6we5-UxYeRwtZCjtFo-pdev"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798643620208",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "02",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/15qg1vsn0hd6BO-EJhqQVvNB4a4upm515",
+        "https://lh3.googleusercontent.com/d/1kGBN1NMJOwc3B8xLFovdyY0bQ2dnmV8V",
+        "https://lh3.googleusercontent.com/d/1suMLU6GxSshuW-ezSNANy5ipDnfXuxZv",
+        "https://lh3.googleusercontent.com/d/1Mb0F86vOYBqRz5VchCyJoT0mfZvx6-oi"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798643542635",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "02",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1qfmPLIZ0GIYUl9t1FdoO-mLRT2K1HjOf",
+        "https://lh3.googleusercontent.com/d/1hqR5HyF3SsNlcXXrpN2MWoeVJ7ZKRtum",
+        "https://lh3.googleusercontent.com/d/1Z_cZ6T3HDzirv0wOQelk-1AkBp3qYNkX",
+        "https://lh3.googleusercontent.com/d/1KKxlLUXSyaP2bjuSJkSnRST0s0-ulKYe",
+        "https://lh3.googleusercontent.com/d/1qJQ4j287LpVUNDcn5FAdqjaHl9w3ID7w"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798645926814",
+      "itemType": "tocado",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "02",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1l7Vm4bAuioZibbgJM5A6JEEyEkkcXfVz",
+        "https://lh3.googleusercontent.com/d/1oPDvJzm2ER_G80F9febZ0CnFn8DNI01U",
+        "https://lh3.googleusercontent.com/d/1Y3bmnV4BCtllmYGg4QvGAJ5UsVPKM7-h",
+        "https://lh3.googleusercontent.com/d/1bgH6p6fjrVDFCNW_ZobZLDbjFFoY5rCC"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798645979884",
+      "itemType": "hebilla",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "02",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1WS7_OVzfFq93Mj4cHrRduu-9-egrlZCK",
+        "https://lh3.googleusercontent.com/d/1PLZl_DsZSSkv28qHJYfXaiYgjt87u86E"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798646029507",
+      "itemType": "sombrero",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "02",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/12wezqMdGL3WXO85GO0MfmGtfEOt6yBxm",
+        "https://lh3.googleusercontent.com/d/1RSwfgmDtImL6O6YGb3R7iSCZtQ7FY_6u",
+        "https://lh3.googleusercontent.com/d/17bTg6um46DVbRRZsEtqB_vaqXgPeyGGm"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798646069589",
+      "itemType": "broche",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "02",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1ydJa5xCa5IVw-AgOIMi2Su0bXb6j74mY",
+        "https://lh3.googleusercontent.com/d/1iWWUvmmH_79sF6PWCJGN324QwSozsTIT"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798646114167",
+      "itemType": "broche",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "02",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1mwNQTNmsrFzxQr0Fzn9JTo8y8ofYBwVL",
+        "https://lh3.googleusercontent.com/d/1wPsLDjoz0UmPQLA5kyop78xYy8zEcVL9"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798646164914",
+      "itemType": "sombrero",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "tocados-298",
+      "priceArs": 0,
+      "priceUsd": 0,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "02",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1yi9ty9TN9WTFdfLb2BzK5B2_Bn-EPY15",
+        "https://lh3.googleusercontent.com/d/1HVjUqHluEZSOERret2-Y7CitwOBJ8371",
+        "https://lh3.googleusercontent.com/d/1em0cMmu4GybYwlTZJQmZ55HdPhMzDLAM"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798640191490",
+      "itemType": "top",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "indumentaria-100",
+      "priceArs": 50000,
+      "priceUsd": 70,
+      "status": "ultimo",
+      "size": "L",
+      "measurements": "",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1KFOk0BDvgo7niz7w5jMgzo8T9RUuojrS",
+        "https://lh3.googleusercontent.com/d/1TVApBPv4ZGU3XcDNmeH_BH-YQGvJUQ5A",
+        "https://lh3.googleusercontent.com/d/1rtSv2ZqyrlbOEb66qOCNiyfd7A1cspBT"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798639984416",
+      "itemType": "top",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "indumentaria-100",
+      "priceArs": 40000,
+      "priceUsd": 70,
+      "status": "ultimo",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1_Aj33mkLh1vTalV8cx8mG3U_Qr2YZNWc",
+        "https://lh3.googleusercontent.com/d/1vHpG3Pbqqf_UJhSuGJUQQt2EK7j3yYFp",
+        "https://lh3.googleusercontent.com/d/1ZnHlNALx65NN9inNi3kiLQVrUoPywLxH",
+        "https://lh3.googleusercontent.com/d/17VaoyKllsJJDUiMp_2IuV4qcLyQwaFe-"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798639909134",
+      "itemType": "top",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "indumentaria-100",
+      "priceArs": 40000,
+      "priceUsd": 70,
+      "status": "vendido",
+      "size": "M",
+      "measurements": "",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/16ZW1XKrURQJ6lQM1CsROJeIFEpviveyG",
+        "https://lh3.googleusercontent.com/d/126XBBWcVxDbV3dhE48_Q8DS8spOfXTzz",
+        "https://lh3.googleusercontent.com/d/1kwcJwl8Caih_ZU3WTApWG1iXdqehTzI2"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798639782966",
+      "itemType": "top",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "indumentaria-100",
+      "priceArs": 50000,
+      "priceUsd": 70,
+      "status": "vendido",
+      "size": "m",
+      "measurements": "",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1UoAJ9cn1kTWcFOlOH1O9j5Ntfz6AF11K",
+        "https://lh3.googleusercontent.com/d/1CjFWxUaioGzlCS9707yi3PelEbx6vKdr",
+        "https://lh3.googleusercontent.com/d/1xtGvnIyG6e5_M06Ym-XGdjksoiSyin2-"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798583197840",
+      "itemType": "top",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "indumentaria-100",
+      "priceArs": 50000,
+      "priceUsd": 70,
+      "status": "ultimo",
+      "size": "M",
+      "measurements": "",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1NXFgGC8EODUSA8XKiH_1OHjUDyUAmA3y",
+        "https://lh3.googleusercontent.com/d/1hXRgFlPweCey4zngZSeZjo-fm5j29bAx",
+        "https://lh3.googleusercontent.com/d/1VB-PdbWc9-VzHfzRSDBp1Po0sia2mGNZ",
+        "https://lh3.googleusercontent.com/d/10IQ73jeko93ZeDlS59V0EMLEaHEfC1dg"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798582521282",
+      "itemType": "vestido",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "indumentaria-100",
+      "priceArs": 100000,
+      "priceUsd": 100,
+      "status": "ultimo",
+      "size": "S",
+      "measurements": "",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1_HR-TJSL0uyttPVemMwtBdr-RB3aQuXA",
+        "https://lh3.googleusercontent.com/d/1qG-HxpZcP-k1beqjJbIqC8f7TfQBj3U4"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798640085450",
+      "itemType": "vestido",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "indumentaria-100",
+      "priceArs": 70000,
+      "priceUsd": 70,
+      "status": "vendido",
+      "size": "",
+      "measurements": "",
+      "createdMonth": "10",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1njVJ36RJOqTHHtC3lyEsDZrE5jER9KZd"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798582283442",
+      "itemType": "top",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "indumentaria-100",
+      "priceArs": 80000,
+      "priceUsd": 60,
+      "status": "vendido",
+      "size": "S",
+      "measurements": "",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1HIyztOenDzP4UVU78wiYqz6utOnWzQ7c"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798582772645",
+      "itemType": "top",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "indumentaria-100",
+      "priceArs": 80000,
+      "priceUsd": 60,
+      "status": "vendido",
+      "size": "S",
+      "measurements": "",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/17LM_SkBoaRGE4ZBaJ3381nV6ORUVMazA",
+        "https://lh3.googleusercontent.com/d/1dhDUWB2MSuWheGa87O8dJlUanyCzP3zD",
+        "https://lh3.googleusercontent.com/d/1W5ItFmBspYd22BlVlkywcvHc2OyaMBZF"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798582405323",
+      "itemType": "top",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "indumentaria-100",
+      "priceArs": 80000,
+      "priceUsd": 60,
+      "status": "vendido",
+      "size": "S",
+      "measurements": "",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1Is4CwGYCQwCem54N0k_j7kfOBdmZLxOh",
+        "https://lh3.googleusercontent.com/d/1AOws6SK1yL8h3JV9-X83-thpJWvTyM9B"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798582040094",
+      "itemType": "top",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "indumentaria-100",
+      "priceArs": 80000,
+      "priceUsd": 60,
+      "status": "vendido",
+      "size": "S",
+      "measurements": "",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1H7AqGv2NPDTEaQJpaTuOuQhFTaXPWiB6",
+        "https://lh3.googleusercontent.com/d/1BoWocMVdih6x4vEMNfWCaB564isjNCA5",
+        "https://lh3.googleusercontent.com/d/1wzQFaIaXl1joYRPYJr5U92gKtqDj2xLE"
+      ],
+      "desc": "",
+      "descEn": ""
+    },
+    {
+      "id": "p-1798582366648",
+      "itemType": "top",
+      "itemTypeEn": "",
+      "customNum": "",
+      "category": "indumentaria-100",
+      "priceArs": 80000,
+      "priceUsd": 60,
+      "status": "vendido",
+      "size": "S",
+      "measurements": "",
+      "createdMonth": "12",
+      "createdYear": "2026",
+      "images": [
+        "https://lh3.googleusercontent.com/d/1DS3_INwk5ut_RwfXBiyjlD3xYbBM19M7",
+        "https://lh3.googleusercontent.com/d/1-k_459_IsyJEnXrJhgKlCVT9VCMIeCFi"
+      ],
+      "desc": "",
+      "descEn": ""
+    }
+  ]
+}
+  </script>
+
+  <script id="store-app-script">
+    const STORAGE_KEY = "nikiri_store_data_v15";
+    const LEGACY_STORAGE_KEY = "nikiri_store_data_v13";
+    const IS_EXPORTED = document.body.getAttribute("data-exported") === "true";
+
+    const DEFAULT_WATERMARK = {
+      enabled: true,
+      mode: "pattern",
+      text: "nikiri",
+      imageUrl: "",
+      posX: 50,
+      posY: 50,
+      imageSize: 28,
+      density: 5,
+      fontSize: 6.5,
+      angle: -30,
+      color: "#ffffff",
+      opacity: 0.44,
+      strokeColor: "#000000",
+      strokeOpacity: 0.28,
+      blendMode: "source-over",
+      font: "Arial, Helvetica, sans-serif",
+      bold: true
+    };
+
+    function readEmbeddedData() {
+      const el = document.getElementById("store-embedded-data");
+      const parsed = JSON.parse(el.textContent);
+      parsed.watermark = Object.assign({}, DEFAULT_WATERMARK, parsed.watermark || {});
+      return parsed;
+    }
+
+    let STORE = readEmbeddedData();
+
+    if (!IS_EXPORTED) {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+        if (saved) {
+          const parsedSaved = JSON.parse(saved);
+          parsedSaved.watermark = Object.assign({}, DEFAULT_WATERMARK, parsedSaved.watermark || {});
+          STORE = parsedSaved;
+        }
+      } catch (e) {}
+    }
+
+    let activeCategory = STORE.categories.length ? STORE.categories[0].id : "";
+    let currentPage = 1;
+    let currency = "ARS"; // ARS = Español, USD = English
+    let gridZoomLevel = 1; // 0 = chica (4 cols), 1 = normal (3 cols), 2 = grande (2 cols)
+    let cart = [];
+    let currentDetailProd = null;
+    let currentDetailImgIdx = 0;
+    let dragSrcIdx = null;
+    const watermarkCache = new Map();
+
+    function getWatermarkConfig() {
+      STORE.watermark = Object.assign({}, DEFAULT_WATERMARK, STORE.watermark || {});
+      return STORE.watermark;
+    }
+
+    function hexToRgba(hex, alpha) {
+      let clean = (hex || "#ffffff").replace("#", "").trim();
+      if (clean.length === 3) {
+        clean = clean.split("").map(c => c + c).join("");
+      }
+      const num = parseInt(clean, 16);
+      if (isNaN(num)) return `rgba(255, 255, 255, ${alpha})`;
+      const r = (num >> 16) & 255;
+      const g = (num >> 8) & 255;
+      const b = num & 255;
+      return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, alpha))})`;
+    }
+
+    /* --- MARCA DE AGUA PERSONALIZABLE (PATRÓN / 1 TEXTO / 1 FOTO LIBRE) --- */
+    const wmLogoImgCache = new Map();
+
+    function getWatermarkLogoImage(rawUrl, onReady) {
+      const normalized = normalizeDriveUrl(rawUrl || "");
+      if (!normalized) return null;
+      if (wmLogoImgCache.has(normalized)) {
+        const entry = wmLogoImgCache.get(normalized);
+        if (entry && entry.complete && entry.naturalWidth > 0) return entry;
+        return null;
+      }
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        if (onReady) onReady(img);
+      };
+      img.onerror = () => {
+        const fb = getFallbackDriveUrl(normalized);
+        if (fb !== normalized && img.src !== fb) {
+          img.src = fb;
+        }
+      };
+      wmLogoImgCache.set(normalized, img);
+      img.src = normalized;
+      return null;
+    }
+
+    function isWatermarkActive(wmConfig) {
+      const wm = wmConfig || getWatermarkConfig();
+      if (!wm.enabled) return false;
+      const mode = wm.mode || "pattern";
+      if (mode === "single-image") {
+        return Boolean((wm.imageUrl || "").trim());
+      }
+      return Boolean((wm.text || "").trim());
+    }
+
+    function drawWatermarkOnCanvas(canvas, sourceImg, wmConfig, logoImgOverride) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, w, h);
+      if (sourceImg) {
+        ctx.drawImage(sourceImg, 0, 0, w, h);
+      }
+
+      const wm = wmConfig || getWatermarkConfig();
+      if (!wm.enabled) return;
+      const mode = wm.mode || "pattern";
+
+      if (mode === "single-image") {
+        const logoImg = logoImgOverride || getWatermarkLogoImage(wm.imageUrl, () => {
+          if (canvas.id === "wmPreviewCanvas") updateWatermarkPreviewCanvas();
+        });
+        if (!logoImg || !logoImg.naturalWidth) return;
+
+        ctx.save();
+        ctx.globalCompositeOperation = wm.blendMode || "source-over";
+        ctx.globalAlpha = Math.max(0, Math.min(1, Number(wm.opacity) ?? 0.85));
+
+        const posX = Math.max(0, Math.min(100, Number(wm.posX) ?? 50)) / 100;
+        const posY = Math.max(0, Math.min(100, Number(wm.posY) ?? 50)) / 100;
+        const sizePct = Math.max(5, Math.min(90, Number(wm.imageSize) || 28)) / 100;
+
+        const targetW = w * sizePct;
+        const ratio = logoImg.naturalHeight / logoImg.naturalWidth;
+        const targetH = targetW * ratio;
+
+        ctx.translate(w * posX, h * posY);
+        ctx.rotate(((Number(wm.angle) || 0) * Math.PI) / 180);
+        ctx.drawImage(logoImg, -targetW / 2, -targetH / 2, targetW, targetH);
+        ctx.restore();
+        return;
+      }
+
+      const label = (wm.text || "").trim();
+      if (!label) return;
+
+      ctx.save();
+      const sizePct = Math.max(2, Math.min(30, Number(wm.fontSize) || 6.5));
+      const fontSize = Math.max(12, Math.round(Math.min(w, h) * (sizePct / 100)));
+      const weight = wm.bold ? "bold " : "";
+      ctx.font = `${weight}${fontSize}px ${wm.font || "Arial, Helvetica, sans-serif"}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.globalCompositeOperation = wm.blendMode || "source-over";
+
+      const fillRgba = hexToRgba(wm.color, Number(wm.opacity));
+      const strokeRgba = hexToRgba(wm.strokeColor, Number(wm.strokeOpacity));
+      const hasStroke = Number(wm.strokeOpacity) > 0;
+      const hasFill = Number(wm.opacity) > 0;
+
+      if (mode === "single-text") {
+        const posX = Math.max(0, Math.min(100, Number(wm.posX) ?? 50)) / 100;
+        const posY = Math.max(0, Math.min(100, Number(wm.posY) ?? 50)) / 100;
+        ctx.translate(w * posX, h * posY);
+        ctx.rotate(((Number(wm.angle) || 0) * Math.PI) / 180);
+        if (hasStroke) {
+          ctx.lineWidth = Math.max(1.2, fontSize * 0.06);
+          ctx.strokeStyle = strokeRgba;
+          ctx.strokeText(label, 0, 0);
+        }
+        if (hasFill) {
+          ctx.fillStyle = fillRgba;
+          ctx.fillText(label, 0, 0);
+        }
+        ctx.restore();
+        return;
+      }
+
+      const diag = Math.hypot(w, h);
+      ctx.translate(w / 2, h / 2);
+      ctx.rotate(((Number(wm.angle) || 0) * Math.PI) / 180);
+
+      const density = Math.max(1, Math.min(10, Number(wm.density) || 5));
+      const spacingFactor = 1.65 - (density * 0.11);
+      const textWidth = Math.max(fontSize * 2, ctx.measureText(label).width);
+      const stepX = Math.max(textWidth * 1.25, fontSize * 4.2 * spacingFactor);
+      const stepY = Math.max(fontSize * 1.2, fontSize * 3.0 * spacingFactor);
+
+      for (let y = -diag; y <= diag; y += stepY) {
+        const rowOffset = (Math.round(y / stepY) % 2) * (stepX * 0.5);
+        for (let x = -diag; x <= diag; x += stepX) {
+          const px = x + rowOffset;
+          if (hasStroke) {
+            ctx.lineWidth = Math.max(1.2, fontSize * 0.06);
+            ctx.strokeStyle = strokeRgba;
+            ctx.strokeText(label, px, y);
+          }
+          if (hasFill) {
+            ctx.fillStyle = fillRgba;
+            ctx.fillText(label, px, y);
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    function renderDiagonalWatermark(sourceImg, logoImgOverride) {
+      const w = sourceImg.naturalWidth || sourceImg.width || 800;
+      const h = sourceImg.naturalHeight || sourceImg.height || 1000;
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      drawWatermarkOnCanvas(canvas, sourceImg, getWatermarkConfig(), logoImgOverride);
+      return canvas.toDataURL("image/jpeg", 0.92);
+    }
+
+    function updateWatermarkFallbackStyle() {
+      const styleEl = document.getElementById("wm-dynamic-style");
+      if (!styleEl) return;
+      const wm = getWatermarkConfig();
+      if (!isWatermarkActive(wm)) {
+        styleEl.textContent = ".wm-fallback::after { display: none; }";
+        return;
+      }
+
+      const mode = wm.mode || "pattern";
+      const cssBlend = (!wm.blendMode || wm.blendMode === "source-over") ? "normal" : wm.blendMode;
+      const posX = Math.max(0, Math.min(100, Number(wm.posX) ?? 50));
+      const posY = Math.max(0, Math.min(100, Number(wm.posY) ?? 50));
+      const angle = Number(wm.angle) || 0;
+
+      if (mode === "single-image") {
+        const safeUrl = normalizeDriveUrl(wm.imageUrl || "").replace(/"/g, '%22');
+        const sizePct = Math.max(5, Math.min(90, Number(wm.imageSize) || 28));
+        const op = Math.max(0, Math.min(1, Number(wm.opacity) ?? 0.85));
+        styleEl.textContent = `
+          .wm-fallback::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background-repeat: no-repeat;
+            background-position: ${posX}% ${posY}%;
+            background-size: ${sizePct}% auto;
+            opacity: ${op};
+            mix-blend-mode: ${cssBlend};
+            background-image: url("${safeUrl}");
+          }
+        `;
+        return;
+      }
+
+      const label = (wm.text || "").trim();
+      const fillRgba = hexToRgba(wm.color, Number(wm.opacity));
+      const strokeRgba = hexToRgba(wm.strokeColor, Number(wm.strokeOpacity));
+      const weight = wm.bold ? "bold" : "normal";
+      const safeFont = (wm.font || "Arial,sans-serif").replace(/"/g, "'");
+      const escapedLabel = label
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      if (mode === "single-text") {
+        const fontPx = Math.max(12, Math.round(24 * ((Number(wm.fontSize) || 6.5) / 6.5)));
+        const svgSingle = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="400" viewBox="0 0 320 400"><text x="${(posX / 100) * 320}" y="${(posY / 100) * 400}" text-anchor="middle" dominant-baseline="middle" font-family="${safeFont}" font-weight="${weight}" font-size="${fontPx}" fill="${fillRgba}" stroke="${strokeRgba}" stroke-width="0.9" transform="rotate(${angle} ${(posX / 100) * 320} ${(posY / 100) * 400})">${escapedLabel}</text></svg>`;
+        styleEl.textContent = `
+          .wm-fallback::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background-repeat: no-repeat;
+            background-size: 100% 100%;
+            mix-blend-mode: ${cssBlend};
+            background-image: url("data:image/svg+xml;utf8,${encodeURIComponent(svgSingle)}");
+          }
+        `;
+        return;
+      }
+
+      const density = Math.max(1, Math.min(10, Number(wm.density) || 5));
+      const spacingFactor = 1.65 - (density * 0.11);
+      const tileW = Math.max(60, Math.round(135 * spacingFactor));
+      const tileH = Math.max(45, Math.round(95 * spacingFactor));
+      const fontPx = Math.max(10, Math.round(15 * ((Number(wm.fontSize) || 6.5) / 6.5)));
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${tileW}" height="${tileH}"><text x="${tileW / 2}" y="${tileH / 2}" text-anchor="middle" dominant-baseline="middle" font-family="${safeFont}" font-weight="${weight}" font-size="${fontPx}" fill="${fillRgba}" stroke="${strokeRgba}" stroke-width="0.7" transform="rotate(${angle} ${tileW / 2} ${tileH / 2})">${escapedLabel}</text></svg>`;
+      const encodedSvg = encodeURIComponent(svg);
+
+      styleEl.textContent = `
+        .wm-fallback::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          background-repeat: repeat;
+          background-size: ${tileW}px ${tileH}px;
+          mix-blend-mode: ${cssBlend};
+          background-image: url("data:image/svg+xml;utf8,${encodedSvg}");
+        }
+      `;
+    }
+
+    function applyWatermarkedSrc(imgEl, rawSrc, containerEl) {
+      if (!rawSrc) return;
+      const wm = getWatermarkConfig();
+      if (!isWatermarkActive(wm)) {
+        if (containerEl) containerEl.classList.remove("wm-fallback");
+        imgEl.src = rawSrc;
+        imgEl.onerror = function() {
+          this.onerror = null;
+          this.src = getFallbackDriveUrl(rawSrc);
+        };
+        return;
+      }
+      if (rawSrc.startsWith("data:")) {
+        imgEl.src = rawSrc;
+        return;
+      }
+      if (watermarkCache.has(rawSrc)) {
+        const cached = watermarkCache.get(rawSrc);
+        if (cached === "FALLBACK") {
+          if (containerEl) containerEl.classList.add("wm-fallback");
+          imgEl.src = rawSrc;
+        } else {
+          if (containerEl) containerEl.classList.remove("wm-fallback");
+          imgEl.src = cached;
+        }
+        return;
+      }
+
+      imgEl.src = rawSrc;
+      imgEl.onerror = function() {
+        this.onerror = null;
+        this.src = getFallbackDriveUrl(rawSrc);
+      };
+
+      const renderWithLogoReady = (baseImg) => {
+        const finishRender = (logoImg) => {
+          try {
+            const dataUrl = renderDiagonalWatermark(baseImg, logoImg);
+            watermarkCache.set(rawSrc, dataUrl);
+            if (imgEl.dataset.wantedSrc === rawSrc) {
+              if (containerEl) containerEl.classList.remove("wm-fallback");
+              imgEl.src = dataUrl;
+            }
+          } catch (err) {
+            watermarkCache.set(rawSrc, "FALLBACK");
+            if (containerEl && imgEl.dataset.wantedSrc === rawSrc) {
+              containerEl.classList.add("wm-fallback");
+            }
+          }
+        };
+
+        if ((wm.mode || "pattern") === "single-image") {
+          const normalizedLogo = normalizeDriveUrl(wm.imageUrl || "");
+          const cachedLogo = getWatermarkLogoImage(normalizedLogo);
+          if (cachedLogo) {
+            finishRender(cachedLogo);
+          } else {
+            const logoLoader = new Image();
+            logoLoader.crossOrigin = "anonymous";
+            logoLoader.onload = () => {
+              wmLogoImgCache.set(normalizedLogo, logoLoader);
+              finishRender(logoLoader);
+            };
+            logoLoader.onerror = () => {
+              watermarkCache.set(rawSrc, "FALLBACK");
+              if (containerEl && imgEl.dataset.wantedSrc === rawSrc) {
+                containerEl.classList.add("wm-fallback");
+              }
+            };
+            logoLoader.src = normalizedLogo;
+          }
+        } else {
+          finishRender(null);
+        }
+      };
+
+      const loader = new Image();
+      loader.crossOrigin = "anonymous";
+      loader.onload = () => renderWithLogoReady(loader);
+      loader.onerror = () => {
+        const fb = getFallbackDriveUrl(rawSrc);
+        if (fb !== rawSrc) {
+          const loader2 = new Image();
+          loader2.crossOrigin = "anonymous";
+          loader2.onload = () => renderWithLogoReady(loader2);
+          loader2.onerror = () => {
+            watermarkCache.set(rawSrc, "FALLBACK");
+            if (containerEl && imgEl.dataset.wantedSrc === rawSrc) {
+              containerEl.classList.add("wm-fallback");
+            }
+          };
+          loader2.src = fb;
+        } else {
+          watermarkCache.set(rawSrc, "FALLBACK");
+          if (containerEl && imgEl.dataset.wantedSrc === rawSrc) {
+            containerEl.classList.add("wm-fallback");
+          }
+        }
+      };
+      imgEl.dataset.wantedSrc = rawSrc;
+      loader.src = rawSrc;
+    }
+
+    /* --- VISTA PREVIA EN VIVO Y ARRASTRE LIBRE DEL EDITOR DE MARCA DE AGUA --- */
+    function readWatermarkFormValues() {
+      return {
+        enabled: document.getElementById("wmEnabled").value === "true",
+        mode: document.getElementById("wmMode").value || "pattern",
+        text: document.getElementById("wmText").value,
+        imageUrl: normalizeDriveUrl(document.getElementById("wmImageUrl").value),
+        posX: Number(document.getElementById("wmPosX").value) ?? 50,
+        posY: Number(document.getElementById("wmPosY").value) ?? 50,
+        imageSize: Number(document.getElementById("wmImageSize").value) || 28,
+        density: Number(document.getElementById("wmDensity").value) || 5,
+        fontSize: Number(document.getElementById("wmSize").value) || 6.5,
+        angle: Number(document.getElementById("wmAngle").value) || 0,
+        color: document.getElementById("wmColor").value || "#ffffff",
+        opacity: (Number(document.getElementById("wmOpacity").value) || 0) / 100,
+        strokeColor: document.getElementById("wmStrokeColor").value || "#000000",
+        strokeOpacity: (Number(document.getElementById("wmStrokeOpacity").value) || 0) / 100,
+        blendMode: document.getElementById("wmBlendMode").value || "source-over",
+        font: document.getElementById("wmFont").value || "Arial, Helvetica, sans-serif",
+        bold: document.getElementById("wmBold").value === "true"
+      };
+    }
+
+    function updateWatermarkModeVisibility(mode) {
+      const isSingleText = mode === "single-text";
+      const isSingleImage = mode === "single-image";
+      const isSingle = isSingleText || isSingleImage;
+
+      document.getElementById("wmTextFieldsGroup").style.display = isSingleImage ? "none" : "block";
+      document.getElementById("wmImageFieldsGroup").style.display = isSingleImage ? "block" : "none";
+      document.getElementById("wmSinglePosGroup").style.display = isSingle ? "block" : "none";
+
+      document.getElementById("wmDensityGroup").style.display = mode === "pattern" ? "block" : "none";
+      document.getElementById("wmTextSizeGroup").style.display = isSingleImage ? "none" : "block";
+      document.getElementById("wmImageSizeGroup").style.display = isSingleImage ? "block" : "none";
+
+      document.getElementById("wmColorGroup").style.display = isSingleImage ? "none" : "block";
+      document.getElementById("wmStrokeColorGroup").style.display = isSingleImage ? "none" : "block";
+      document.getElementById("wmStrokeOpacityGroup").style.display = isSingleImage ? "none" : "block";
+
+      const canvas = document.getElementById("wmPreviewCanvas");
+      const hint = document.getElementById("wmPreviewHint");
+      if (canvas) canvas.classList.toggle("draggable-wm", isSingle);
+      if (hint) {
+        hint.textContent = isSingle
+          ? "arrastrá el texto/foto sobre el cuadro para moverlo"
+          : "vista previa en vivo";
+      }
+    }
+
+    function updateWatermarkPreviewCanvas() {
+      const canvas = document.getElementById("wmPreviewCanvas");
+      if (!canvas) return;
+      const draftWm = readWatermarkFormValues();
+      updateWatermarkModeVisibility(draftWm.mode);
+
+      document.getElementById("wmDensityVal").textContent = draftWm.density;
+      document.getElementById("wmSizeVal").textContent = draftWm.fontSize;
+      document.getElementById("wmImageSizeVal").textContent = draftWm.imageSize;
+      document.getElementById("wmPosXVal").textContent = Math.round(draftWm.posX);
+      document.getElementById("wmPosYVal").textContent = Math.round(draftWm.posY);
+      document.getElementById("wmAngleVal").textContent = draftWm.angle;
+      document.getElementById("wmOpacityVal").textContent = Math.round(draftWm.opacity * 100);
+      document.getElementById("wmStrokeOpacityVal").textContent = Math.round(draftWm.strokeOpacity * 100);
+
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, "#ff99cc");
+      grad.addColorStop(0.5, "#66ccff");
+      grad.addColorStop(1, "#333344");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = "rgba(255,255,255,0.28)";
+      ctx.beginPath();
+      ctx.arc(w * 0.5, h * 0.42, w * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawWatermarkOnCanvas(canvas, null, draftWm);
+
+      if (draftWm.enabled && (draftWm.mode === "single-text" || draftWm.mode === "single-image")) {
+        const cx = (draftWm.posX / 100) * w;
+        const cy = (draftWm.posY / 100) * h;
+        ctx.save();
+        ctx.strokeStyle = "rgba(255,20,147,0.75)";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(cx - 10, cy);
+        ctx.lineTo(cx + 10, cy);
+        ctx.moveTo(cx, cy - 10);
+        ctx.lineTo(cx, cy + 10);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function syncWatermarkInputsFromStore() {
+      const wm = getWatermarkConfig();
+      document.getElementById("wmEnabled").value = wm.enabled ? "true" : "false";
+      document.getElementById("wmMode").value = wm.mode || "pattern";
+      document.getElementById("wmText").value = wm.text ?? "nikiri";
+      document.getElementById("wmImageUrl").value = wm.imageUrl || "";
+      document.getElementById("wmPosX").value = wm.posX ?? 50;
+      document.getElementById("wmPosY").value = wm.posY ?? 50;
+      document.getElementById("wmImageSize").value = wm.imageSize ?? 28;
+      document.getElementById("wmDensity").value = wm.density ?? 5;
+      document.getElementById("wmSize").value = wm.fontSize ?? 6.5;
+      document.getElementById("wmAngle").value = wm.angle ?? -30;
+      document.getElementById("wmColor").value = wm.color || "#ffffff";
+      document.getElementById("wmOpacity").value = Math.round((wm.opacity ?? 0.44) * 100);
+      document.getElementById("wmStrokeColor").value = wm.strokeColor || "#000000";
+      document.getElementById("wmStrokeOpacity").value = Math.round((wm.strokeOpacity ?? 0.28) * 100);
+      document.getElementById("wmBlendMode").value = wm.blendMode || "source-over";
+      document.getElementById("wmFont").value = wm.font || "Arial, Helvetica, sans-serif";
+      document.getElementById("wmBold").value = wm.bold !== false ? "true" : "false";
+      updateWatermarkPreviewCanvas();
+    }
+
+    ["wmEnabled", "wmMode", "wmText", "wmImageUrl", "wmPosX", "wmPosY", "wmImageSize", "wmDensity", "wmSize", "wmAngle", "wmColor", "wmOpacity", "wmStrokeColor", "wmStrokeOpacity", "wmBlendMode", "wmFont", "wmBold"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("input", updateWatermarkPreviewCanvas);
+        el.addEventListener("change", updateWatermarkPreviewCanvas);
+      }
+    });
+
+    // Subida de foto/logo local convertida a DataURL optimizada
+    const wmFileInput = document.getElementById("wmImageFile");
+    if (wmFileInput) {
+      wmFileInput.addEventListener("change", e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const tempImg = new Image();
+          tempImg.onload = () => {
+            const maxDim = 600;
+            let w = tempImg.width;
+            let h = tempImg.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+              else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+            }
+            const c = document.createElement("canvas");
+            c.width = w;
+            c.height = h;
+            c.getContext("2d").drawImage(tempImg, 0, 0, w, h);
+            const dataUrl = c.toDataURL("image/png");
+            document.getElementById("wmImageUrl").value = dataUrl;
+            document.getElementById("wmMode").value = "single-image";
+            updateWatermarkPreviewCanvas();
+          };
+          tempImg.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Atajos rápidos de posición
+    document.querySelectorAll("[data-wm-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const [px, py] = btn.dataset.wmPreset.split(",");
+        document.getElementById("wmPosX").value = px;
+        document.getElementById("wmPosY").value = py;
+        updateWatermarkPreviewCanvas();
+      });
+    });
+
+    // Arrastre directo sobre la vista previa para mover el texto/foto libre
+    (function setupWatermarkCanvasDrag() {
+      const canvas = document.getElementById("wmPreviewCanvas");
+      if (!canvas) return;
+      let dragging = false;
+
+      const updatePosFromEvent = (clientX, clientY) => {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const pctX = Math.max(0, Math.min(100, Math.round(((clientX - rect.left) / rect.width) * 100)));
+        const pctY = Math.max(0, Math.min(100, Math.round(((clientY - rect.top) / rect.height) * 100)));
+        document.getElementById("wmPosX").value = pctX;
+        document.getElementById("wmPosY").value = pctY;
+        updateWatermarkPreviewCanvas();
+      };
+
+      canvas.addEventListener("pointerdown", e => {
+        const mode = document.getElementById("wmMode").value;
+        if (mode !== "single-text" && mode !== "single-image") return;
+        dragging = true;
+        canvas.setPointerCapture(e.pointerId);
+        updatePosFromEvent(e.clientX, e.clientY);
+      });
+      canvas.addEventListener("pointermove", e => {
+        if (!dragging) return;
+        updatePosFromEvent(e.clientX, e.clientY);
+      });
+      const stopDrag = e => {
+        if (!dragging) return;
+        dragging = false;
+        try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+      };
+      canvas.addEventListener("pointerup", stopDrag);
+      canvas.addEventListener("pointercancel", stopDrag);
+    })();
+
+    document.getElementById("saveWatermarkBtn").onclick = () => {
+      STORE.watermark = readWatermarkFormValues();
+      watermarkCache.clear();
+      wmLogoImgCache.clear();
+      updateWatermarkFallbackStyle();
+      saveToLocal();
+      renderProducts();
+      if (document.getElementById("detailModal").classList.contains("open") && currentDetailProd) {
+        updateDetailImage();
+      }
+      alert("Marca de agua actualizada en todas las fotos.");
+    };
+
+    document.getElementById("resetWatermarkBtn").onclick = () => {
+      STORE.watermark = Object.assign({}, DEFAULT_WATERMARK);
+      watermarkCache.clear();
+      wmLogoImgCache.clear();
+      updateWatermarkFallbackStyle();
+      syncWatermarkInputsFromStore();
+      saveToLocal();
+      renderProducts();
+      if (document.getElementById("detailModal").classList.contains("open") && currentDetailProd) {
+        updateDetailImage();
+      }
+    };
+
+    /* --- CUADRÍCULA Y PAGINACIÓN DINÁMICA (SIN HUECOS VACÍOS EN CELULAR) --- */
+    function isMobileViewport() {
+      return window.innerWidth <= 900;
+    }
+
+    function getActiveColumnCount() {
+      if (isMobileViewport()) {
+        if (gridZoomLevel === 2) return 1;
+        if (gridZoomLevel === 0) return 3;
+        return 2;
+      }
+      if (gridZoomLevel === 2) return 2;
+      if (gridZoomLevel === 0) return 4;
+      return 3;
+    }
+
+    function getBaseItemsPerPage() {
+      const n = Number(STORE.settings.itemsPerPage);
+      return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 9;
+    }
+
+    function getItemsPerPage() {
+      const base = getBaseItemsPerPage();
+      let rawCount = base;
+      if (gridZoomLevel === 2) {
+        rawCount = Math.max(1, Math.round(base * (6 / 9)));
+      } else if (gridZoomLevel === 0) {
+        rawCount = Math.max(1, Math.round(base * (16 / 9)));
+      }
+      const cols = getActiveColumnCount();
+      if (cols > 1) {
+        return Math.max(cols, Math.round(rawCount / cols) * cols);
+      }
+      return rawCount;
+    }
+
+    function applyGridZoomUI() {
+      const grid = document.getElementById("productsGrid");
+      const smallerBtn = document.getElementById("gridSmallerBtn");
+      const largerBtn = document.getElementById("gridLargerBtn");
+      if (!grid) return;
+
+      grid.classList.remove("grid-compact", "grid-large");
+      if (gridZoomLevel === 0) grid.classList.add("grid-compact");
+      else if (gridZoomLevel === 2) grid.classList.add("grid-large");
+
+      if (smallerBtn) smallerBtn.disabled = gridZoomLevel <= 0;
+      if (largerBtn) largerBtn.disabled = gridZoomLevel >= 2;
+    }
+
+    function changeGridZoom(delta) {
+      const nextZoom = Math.max(0, Math.min(2, gridZoomLevel + delta));
+      if (nextZoom === gridZoomLevel) return;
+
+      const oldPerPage = getItemsPerPage();
+      const firstVisibleIdx = (currentPage - 1) * oldPerPage;
+
+      gridZoomLevel = nextZoom;
+
+      const newPerPage = getItemsPerPage();
+      currentPage = Math.floor(firstVisibleIdx / newPerPage) + 1;
+      renderProducts();
+    }
+
+    document.getElementById("gridSmallerBtn").onclick = () => changeGridZoom(-1);
+    document.getElementById("gridLargerBtn").onclick = () => changeGridZoom(1);
+
+    function getCurrentMonthYear() {
+      const now = new Date();
+      return {
+        month: String(now.getMonth() + 1).padStart(2, "0"),
+        year: String(now.getFullYear())
+      };
+    }
+
+    function populateYearSelect(extraYear = "") {
+      const sel = document.getElementById("editProdYear");
+      if (!sel) return;
+      const currentY = new Date().getFullYear();
+      const years = new Set();
+      for (let y = currentY + 1; y >= 2018; y--) {
+        years.add(String(y));
+      }
+      if (extraYear && /^\d{4}$/.test(extraYear.trim())) {
+        years.add(extraYear.trim());
+      }
+      const sorted = Array.from(years).sort((a, b) => Number(b) - Number(a));
+      sel.innerHTML = `<option value="">sin año</option>` + sorted.map(y => `<option value="${y}">${y}</option>`).join("");
+    }
+
+    const MONTHS_I18N = {
+      ARS: {
+        "01": "enero", "02": "febrero", "03": "marzo", "04": "abril",
+        "05": "mayo", "06": "junio", "07": "julio", "08": "agosto",
+        "09": "septiembre", "10": "octubre", "11": "noviembre", "12": "diciembre"
+      },
+      USD: {
+        "01": "January", "02": "February", "03": "March", "04": "April",
+        "05": "May", "06": "June", "07": "July", "08": "August",
+        "09": "September", "10": "October", "11": "November", "12": "December"
+      }
+    };
+
+    const I18N = {
+      ARS: {
+        lang: "es",
+        gridLabel: "cuadrícula:",
+        currencyBtn: "moneda: ARS",
+        bag: "bolsa",
+        emptyCat: "no hay piezas en esta categoría todavía.",
+        viewMore: "ver +",
+        addBag: "+ bolsa",
+        sold: "vendido",
+        last: "último",
+        order: "a pedido",
+        piece: "pieza",
+        sizeLabel: "talle",
+        measurementsLabel: "medidas",
+        createdLabel: "creado",
+        pageStatus: (cur, tot) => `página ${cur} de ${tot}:`,
+        prevPageBtn: "← página anterior",
+        nextPageBtn: "próxima página →",
+        closeEsc: "x",
+        prevProd: "← anterior",
+        nextProd: "siguiente →",
+        prevPhoto: "←",
+        nextPhoto: "→",
+        addDetailBag: "+ agregar a la bolsa",
+        inquireWa: "consultar esta pieza por whatsapp",
+        bagTitle: "tu bolsa de compras",
+        emptyBag: "tu bolsa está vacía.",
+        estTotal: "total estimado:",
+        buyerName: "tu nombre / @instagram",
+        buyerPlaceholder: "Ej: @tuusuario",
+        shippingLabel: "entrega / envío",
+        shippingOpts: [
+          "Retiro por taller en Boedo (CABA)",
+          "Envío por Correo Argentino (Argentina)",
+          "Envío Internacional (DHL / Correo)"
+        ],
+        checkoutWa: "finalizar pedido por whatsapp →",
+        checkoutPay: "ir a link de pago externo →",
+        alertEmpty: "Agregá al menos una pieza a la bolsa.",
+        waSingle: (title, price) => `Hola! Me interesa la pieza ${title} (${price}) de la tienda.`,
+        waGreet: (name, storeTitle) => `Hola! Soy ${name}, quiero hacer este pedido en ${storeTitle}:`,
+        waTotal: "Total estimado",
+        waDelivery: "Entrega",
+        clientDefault: "Cliente"
+      },
+      USD: {
+        lang: "en",
+        gridLabel: "grid:",
+        currencyBtn: "currency: USD",
+        bag: "bag",
+        emptyCat: "no pieces in this category yet.",
+        viewMore: "view +",
+        addBag: "+ bag",
+        sold: "sold",
+        last: "last one",
+        order: "made to order",
+        piece: "piece",
+        sizeLabel: "size",
+        measurementsLabel: "measurements",
+        createdLabel: "created",
+        pageStatus: (cur, tot) => `page ${cur} of ${tot}:`,
+        prevPageBtn: "← previous page",
+        nextPageBtn: "next page →",
+        closeEsc: "x",
+        prevProd: "← prev",
+        nextProd: "next →",
+        prevPhoto: "←",
+        nextPhoto: "→",
+        addDetailBag: "+ add to bag",
+        inquireWa: "inquire about this piece via whatsapp",
+        bagTitle: "your shopping bag",
+        emptyBag: "your bag is empty.",
+        estTotal: "estimated total:",
+        buyerName: "your name / @instagram",
+        buyerPlaceholder: "e.g. @yourusername",
+        shippingLabel: "delivery / shipping",
+        shippingOpts: [
+          "Studio pickup in Boedo (Buenos Aires)",
+          "Correo Argentino Shipping (Argentina)",
+          "International Shipping (DHL / Postal)"
+        ],
+        checkoutWa: "complete order via whatsapp →",
+        checkoutPay: "go to external payment link →",
+        alertEmpty: "Please add at least one piece to your bag.",
+        waSingle: (title, price) => `Hi! I'm interested in ${title} (${price}) from the shop.`,
+        waGreet: (name, storeTitle) => `Hi! I'm ${name}, I'd like to place this order at ${storeTitle}:`,
+        waTotal: "Estimated total",
+        waDelivery: "Delivery",
+        clientDefault: "Customer"
+      }
+    };
+
+    function t() {
+      return I18N[currency];
+    }
+
+    function formatCreatedDate(prod) {
+      const m = (prod.createdMonth || "").trim();
+      const y = (prod.createdYear || "").trim();
+      if (!m && !y) return "";
+      const monthName = m ? (MONTHS_I18N[currency][m] || m) : "";
+      if (monthName && y) return `${monthName} ${y}`;
+      return monthName || y;
+    }
+
+    /* --- TRADUCTOR AUTOMÁTICO ES -> EN --- */
+    const AUTO_DICT_PHRASES = [
+      [/\bbroche\s+y\s+hebilla\b/gi, "brooch and hair clip"],
+      [/\bhebilla\s+y\s+broche\b/gi, "hair clip and brooch"],
+      [/\bpieza\s+única\b/gi, "one-of-a-kind piece"],
+      [/\bhecho\s+a\s+mano\b/gi, "handmade"],
+      [/\bhecha\s+a\s+mano\b/gi, "handmade"],
+      [/\bdescartes\s+textiles\b/gi, "reclaimed textiles"],
+      [/\bmateriales\s+reciclados\b/gi, "recycled materials"],
+      [/\bobjetos\s+encontrados\b/gi, "found objects"],
+      [/\btalle\s+único\b/gi, "one size"],
+      [/\bpeluche\s+sintético\b/gi, "faux fur"],
+      [/\bcuero\s+ecológico\b/gi, "faux leather"],
+      [/\bflores\s+artificiales\b/gi, "artificial flowers"],
+      [/\bflores\s+secas\b/gi, "dry flowers"],
+      [/\ba\s+pedido\b/gi, "made to order"]
+    ];
+
+    const AUTO_DICT_WORDS = {
+      "peineta": "hair comb", "peinetas": "hair combs",
+      "hebilla": "hair clip", "hebillas": "hair clips",
+      "hebillita": "mini hair clip", "hebillitas": "mini hair clips",
+      "broche": "brooch", "broches": "brooches",
+      "prendedor": "pin", "tocado": "headpiece", "tocados": "headpieces",
+      "indumentaria": "clothing", "ropa": "clothing",
+      "vincha": "headband", "moño": "hair bow", "moños": "hair bows",
+      "collar": "necklace", "collares": "necklaces",
+      "gargantilla": "choker", "aritos": "earrings", "aros": "earrings",
+      "pulsera": "bracelet", "anillo": "ring", "llavero": "keychain",
+      "cartera": "bag", "bolso": "bag", "mochila": "backpack", "riñonera": "belt bag",
+      "prenda": "garment", "prendas": "garments",
+      "remera": "t-shirt", "musculosa": "tank top", "top": "top",
+      "camisa": "shirt", "buzo": "sweatshirt", "campera": "jacket",
+      "saco": "coat", "vestido": "dress", "pollera": "skirt", "falda": "skirt",
+      "pantalón": "pants", "pantalon": "pants", "short": "shorts",
+      "corset": "corset", "corpiño": "bralette",
+      "lámpara": "lamp", "lampara": "lamp", "lámparas": "lamps",
+      "escultura": "sculpture", "objeto": "object", "objetos": "objects",
+      "muñeco": "doll", "muñeca": "doll", "amuleto": "amulet",
+      "archivo": "archive", "accesorios": "accessories", "accesorio": "accessory",
+      "pluma": "feather", "plumas": "feathers",
+      "lentejuela": "sequin", "lentejuelas": "sequins",
+      "mostacillas": "beads", "cuentas": "beads", "perlas": "pearls",
+      "alambre": "wire", "tela": "fabric", "telas": "fabrics",
+      "encaje": "lace", "raso": "satin", "tul": "tulle",
+      "peluche": "faux fur", "cinta": "ribbon", "cintas": "ribbons",
+      "bordado": "embroidered", "bordada": "embroidered",
+      "teñido": "dyed", "teñida": "dyed",
+      "negro": "black", "negra": "black", "blanco": "white", "blanca": "white",
+      "rosa": "pink", "celeste": "light blue", "azul": "blue",
+      "rojo": "red", "roja": "red", "verde": "green",
+      "amarillo": "yellow", "amarilla": "yellow", "violeta": "violet",
+      "dorado": "gold", "dorada": "gold", "plateado": "silver", "plateada": "silver",
+      "única": "one size", "único": "one size",
+      "sombrero": "hat", "perro": "dog",
+      "y": "and", "con": "with", "sin": "without", "de": "of", "en": "in"
+    };
+
+    function autoTranslateEsToEn(text) {
+      if (!text) return "";
+      let out = text.trim();
+      AUTO_DICT_PHRASES.forEach(([regex, rep]) => {
+        out = out.replace(regex, rep);
+      });
+      out = out.replace(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g, word => {
+        const lower = word.toLowerCase();
+        if (AUTO_DICT_WORDS[lower]) {
+          const translated = AUTO_DICT_WORDS[lower];
+          if (word[0] === word[0].toUpperCase() && word[0] !== word[0].toLowerCase()) {
+            return translated.charAt(0).toUpperCase() + translated.slice(1);
+          }
+          return translated;
+        }
+        return word;
+      });
+      return out;
+    }
+
+    function formatMeasurements(raw) {
+      if (!raw) return "";
+      let val = raw.trim();
+      if (!val) return "";
+      if (currency === "USD") {
+        val = val
+          .replace(/\bancho\b/gi, "width")
+          .replace(/\blargo\b/gi, "length")
+          .replace(/\balto\b/gi, "height")
+          .replace(/\bdiámetro\b/gi, "diameter")
+          .replace(/\baprox\.?\b/gi, "approx.");
+      } else {
+        val = val
+          .replace(/\bwidth\b/gi, "ancho")
+          .replace(/\blength\b/gi, "largo")
+          .replace(/\bheight\b/gi, "alto")
+          .replace(/\bdiameter\b/gi, "diámetro")
+          .replace(/\bapprox\.?\b/gi, "aprox.");
+      }
+      if (!/(cm|mm|m|in|")\s*$/i.test(val)) {
+        val += " cm";
+      }
+      return val;
+    }
+
+    function formatSizeValue(raw) {
+      if (!raw) return "";
+      let val = raw.trim();
+      if (currency === "USD") {
+        return val
+          .replace(/\btalle\s+único\b/gi, "one size")
+          .replace(/\búnica\b/gi, "one size")
+          .replace(/\búnico\b/gi, "one size");
+      }
+      return val.replace(/\bone\s+size\b/gi, "única");
+    }
+
+    function ensureValidActiveCategory() {
+      if (!STORE.categories.length) {
+        activeCategory = "";
+        return;
+      }
+      if (!STORE.categories.some(c => c.id === activeCategory)) {
+        activeCategory = STORE.categories[0].id;
+      }
+    }
+
+    function getProductsForCategory(catId) {
+      return STORE.products.filter(p => p.category === catId);
+    }
+
+    function getFilteredProducts() {
+      ensureValidActiveCategory();
+      return getProductsForCategory(activeCategory);
+    }
+
+    function getStoreTitle() {
+      return (currency === "USD" && STORE.settings.titleEn) ? STORE.settings.titleEn : STORE.settings.title;
+    }
+
+    function getStoreBio() {
+      return (currency === "USD" && STORE.settings.bioHtmlEn) ? STORE.settings.bioHtmlEn : STORE.settings.bioHtml;
+    }
+
+    function getCatName(cat) {
+      if (!cat) return "";
+      if (currency === "USD") {
+        return (cat.nameEn && cat.nameEn.trim()) ? cat.nameEn.trim() : autoTranslateEsToEn(cat.name);
+      }
+      return cat.name;
+    }
+
+    function getCategoryStartNumber(catId) {
+      const cat = STORE.categories.find(c => c.id === catId);
+      if (cat && Number.isFinite(Number(cat.startNumber))) {
+        return Number(cat.startNumber);
+      }
+      return 1;
+    }
+
+    function getNextTopNumberForCategory(catId) {
+      const catProds = getProductsForCategory(catId);
+      return getCategoryStartNumber(catId) + catProds.length;
+    }
+
+    function getProdNumberStr(prod) {
+      if (prod.customNum && prod.customNum.trim()) return prod.customNum.trim();
+      const catProds = getProductsForCategory(prod.category);
+      const idxInCat = catProds.findIndex(p => p.id === prod.id);
+      const startNum = getCategoryStartNumber(prod.category);
+      const pos = idxInCat >= 0 ? idxInCat : 0;
+      const num = startNum + (catProds.length - 1 - pos);
+      return "#" + num;
+    }
+
+    function getProdTypeLabel(prod) {
+      let rawType = (prod.itemType || "").trim();
+      if (!rawType && prod.title) {
+        const m = prod.title.match(/\(([^)]+)\)/);
+        rawType = m ? m[1].trim() : prod.title.trim();
+      }
+      if (currency === "USD") {
+        if (prod.itemTypeEn && prod.itemTypeEn.trim()) return prod.itemTypeEn.trim();
+        return autoTranslateEsToEn(rawType);
+      }
+      return rawType;
+    }
+
+    function getProdTitle(prod) {
+      const numStr = getProdNumberStr(prod);
+      const typeLabel = getProdTypeLabel(prod);
+      return typeLabel ? `${numStr} (${typeLabel})` : numStr;
+    }
+
+    function getProdDesc(prod) {
+      if (currency === "USD") {
+        if (prod.descEn && prod.descEn.trim()) return prod.descEn.trim();
+        return autoTranslateEsToEn(prod.desc || "");
+      }
+      return prod.desc || "";
+    }
+
+    function parseImageList(rawText) {
+      if (!rawText) return [];
+      return rawText
+        .split(/[\n,]+/)
+        .map(normalizeDriveUrl)
+        .filter(Boolean);
+    }
+
+    function normalizeDriveUrl(url) {
+      if (!url) return "";
+      const clean = url.trim();
+      const m = clean.match(/\/d\/([a-zA-Z0-9_-]+)/) || clean.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (m && (clean.includes("drive.google.com") || clean.includes("docs.google.com"))) {
+        return "https://lh3.googleusercontent.com/d/" + m[1];
+      }
+      return clean;
+    }
+
+    function getFallbackDriveUrl(url) {
+      const m = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      return m ? "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w1600" : url;
+    }
+
+    function formatPrice(prod) {
+      if (currency === "USD") {
+        return "u$d " + (prod.priceUsd || 0).toLocaleString("en-US");
+      }
+      return "$" + (prod.priceArs || 0).toLocaleString("es-AR");
+    }
+
+    function attachSwipeListener(el, onSwipeLeft, onSwipeRight) {
+      let startX = 0;
+      let startY = 0;
+      let tracking = false;
+
+      el.addEventListener("touchstart", e => {
+        if (e.touches.length === 1) {
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          tracking = true;
+        }
+      }, { passive: true });
+
+      el.addEventListener("touchend", e => {
+        if (!tracking || !e.changedTouches.length) return;
+        tracking = false;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          e.preventDefault();
+          if (dx < 0) onSwipeLeft();
+          else onSwipeRight();
+        }
+      });
+    }
+
+    function applyLanguageUI() {
+      const dict = t();
+      document.documentElement.lang = dict.lang;
+      document.getElementById("gridZoomLabel").textContent = dict.gridLabel;
+      document.getElementById("currencyToggleBtn").textContent = dict.currencyBtn;
+      document.getElementById("cartBtnLabel").textContent = dict.bag;
+      document.getElementById("closeDetailBtn").textContent = dict.closeEsc;
+      document.getElementById("detailPrevProdBtn").textContent = dict.prevProd;
+      document.getElementById("detailNextProdBtn").textContent = dict.nextProd;
+      document.getElementById("detailPrevBtn").textContent = dict.prevPhoto;
+      document.getElementById("detailNextBtn").textContent = dict.nextPhoto;
+      document.getElementById("detailAddCartBtn").textContent = dict.addDetailBag;
+      document.getElementById("detailDirectWaBtn").textContent = dict.inquireWa;
+      document.getElementById("cartModalTitle").textContent = dict.bagTitle;
+      document.getElementById("closeCartBtn").textContent = dict.closeEsc;
+      document.getElementById("cartTotalLabel").textContent = dict.estTotal;
+      document.getElementById("buyerNameLabel").textContent = dict.buyerName;
+      document.getElementById("buyerName").placeholder = dict.buyerPlaceholder;
+      document.getElementById("buyerShippingLabel").textContent = dict.shippingLabel;
+      document.getElementById("checkoutWaBtn").textContent = dict.checkoutWa;
+      document.getElementById("checkoutPayLink").textContent = dict.checkoutPay;
+
+      const shipSel = document.getElementById("buyerShipping");
+      const prevIdx = shipSel.selectedIndex >= 0 ? shipSel.selectedIndex : 0;
+      shipSel.innerHTML = dict.shippingOpts.map(opt => `<option value="${opt}">${opt}</option>`).join("");
+      shipSel.selectedIndex = prevIdx < dict.shippingOpts.length ? prevIdx : 0;
+    }
+
+    function setStaticCoverImage(src) {
+      if (!src) return;
+      const img = document.getElementById("featuredImg");
+      img.onerror = function() { this.onerror = null; this.src = getFallbackDriveUrl(src); };
+      img.src = src;
+    }
+
+    function applyTheme() {
+      const r = document.documentElement.style;
+      r.setProperty("--bg-color", STORE.theme.bg);
+      r.setProperty("--text-color", STORE.theme.text);
+      r.setProperty("--accent-color", STORE.theme.accent);
+      r.setProperty("--border-color", STORE.theme.borderColor || STORE.theme.text);
+      r.setProperty("--border-style", STORE.theme.borderStyle || "dashed");
+      r.setProperty("--border-width", STORE.theme.borderWidth || "1px");
+      r.setProperty("--font-main", STORE.theme.font);
+      const title = getStoreTitle();
+      document.title = title;
+      document.getElementById("storeTitleBtn").textContent = title;
+      document.getElementById("sidebarBio").innerHTML = getStoreBio();
+      setStaticCoverImage(STORE.settings.defaultImg);
+      updateWatermarkFallbackStyle();
+    }
+
+    function saveToLocal() {
+      if (!IS_EXPORTED) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(STORE)); } catch (e) {}
+      }
+    }
+
+    function renderSidebar() {
+      ensureValidActiveCategory();
+      const list = document.getElementById("categoryList");
+      list.innerHTML = "";
+
+      STORE.categories.forEach(cat => {
+        const li = document.createElement("li");
+        li.className = "category-item" + (activeCategory === cat.id ? " rainbow-active" : "");
+        li.textContent = getCatName(cat);
+        li.onclick = () => {
+          activeCategory = cat.id;
+          currentPage = 1;
+          renderAll();
+        };
+        list.appendChild(li);
+      });
+    }
+
+    function buildSpecsHtml(prod, className) {
+      const hasSize = prod.size && prod.size.trim();
+      const hasMeas = prod.measurements && prod.measurements.trim();
+      const createdStr = formatCreatedDate(prod);
+      if (!hasSize && !hasMeas && !createdStr) return "";
+      const dict = t();
+      let html = `<div class="${className}">`;
+      if (hasSize) html += `<div><u>${dict.sizeLabel}: ${formatSizeValue(prod.size)}</u></div>`;
+      if (hasMeas) html += `<div><u>${dict.measurementsLabel}: ${formatMeasurements(prod.measurements)}</u></div>`;
+      if (createdStr) html += `<div><u>${dict.createdLabel}: ${createdStr}</u></div>`;
+      html += `</div>`;
+      return html;
+    }
+
+    function goToPage(pageNum, totalPages) {
+      currentPage = Math.max(1, Math.min(totalPages, pageNum));
+      renderProducts();
+      const mainEl = document.getElementById("mainContainer");
+      if (mainEl) mainEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function renderPagination(totalItems, perPage) {
+      const bar = document.getElementById("paginationBar");
+      bar.innerHTML = "";
+      const totalPages = Math.ceil(totalItems / perPage);
+      if (totalPages <= 1) {
+        bar.style.display = "none";
+        return;
+      }
+      bar.style.display = "flex";
+      const dict = t();
+
+      const prevBtn = document.createElement("button");
+      prevBtn.className = "btn-dashed page-nav-btn";
+      prevBtn.textContent = dict.prevPageBtn;
+      prevBtn.disabled = currentPage <= 1;
+      prevBtn.onclick = () => goToPage(currentPage - 1, totalPages);
+      bar.appendChild(prevBtn);
+
+      const statusBadge = document.createElement("span");
+      statusBadge.className = "pagination-status";
+      statusBadge.textContent = dict.pageStatus(currentPage, totalPages);
+      bar.appendChild(statusBadge);
+
+      const pagesToShow = new Set([1, totalPages]);
+      for (let p = currentPage - 1; p <= currentPage + 1; p++) {
+        if (p >= 1 && p <= totalPages) pagesToShow.add(p);
+      }
+      if (totalPages >= 2) pagesToShow.add(2);
+      if (totalPages >= 3) pagesToShow.add(3);
+
+      const sortedPages = Array.from(pagesToShow).sort((a, b) => a - b);
+
+      sortedPages.forEach((p, idx) => {
+        if (idx > 0 && p - sortedPages[idx - 1] > 1) {
+          const dots = document.createElement("span");
+          dots.className = "pagination-ellipsis";
+          dots.textContent = "...";
+          bar.appendChild(dots);
+        }
+
+        const btn = document.createElement("button");
+        const isCurrent = p === currentPage;
+        btn.className = "btn-dashed page-btn" + (isCurrent ? " page-current" : "");
+        btn.textContent = String(p);
+        if (isCurrent) btn.setAttribute("aria-current", "page");
+        btn.onclick = () => goToPage(p, totalPages);
+        bar.appendChild(btn);
+      });
+
+      const nextBtn = document.createElement("button");
+      nextBtn.className = "btn-dashed page-nav-btn";
+      nextBtn.textContent = dict.nextPageBtn;
+      nextBtn.disabled = currentPage >= totalPages;
+      nextBtn.onclick = () => goToPage(currentPage + 1, totalPages);
+      bar.appendChild(nextBtn);
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById("productsGrid");
+      grid.innerHTML = "";
+      applyGridZoomUI();
+      const dict = t();
+      const filtered = getFilteredProducts();
+      const perPage = getItemsPerPage();
+      const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const catObj = STORE.categories.find(c => c.id === activeCategory);
+      document.getElementById("currentViewLabel").textContent = catObj ? getCatName(catObj) : "";
+
+      if (!filtered.length) {
+        grid.innerHTML = `<p style='opacity:0.6; grid-column: 1 / -1;'>${dict.emptyCat}</p>`;
+        document.getElementById("paginationBar").style.display = "none";
+        return;
+      }
+
+      const startIdx = (currentPage - 1) * perPage;
+      const pageItems = filtered.slice(startIdx, startIdx + perPage);
+
+      pageItems.forEach(prod => {
+        const card = document.createElement("article");
+        card.className = "product-card";
+        const imgs = prod.images && prod.images.length ? prod.images : [STORE.settings.defaultImg];
+        let cardImgIdx = 0;
+        const mainImg = imgs[0];
+        const pTitle = getProdTitle(prod);
+        const pDesc = getProdDesc(prod);
+
+        let badgeHtml = "";
+        if (prod.status === "vendido") badgeHtml = `<span class="product-badge sold">${dict.sold}</span>`;
+        else if (prod.status === "ultimo") badgeHtml = `<span class="product-badge last">${dict.last}</span>`;
+        else if (prod.status === "pedido") badgeHtml = `<span class="product-badge">${dict.order}</span>`;
+
+        const dotsHtml = imgs.length > 1 ? `<span class="card-dots">1/${imgs.length}</span>` : "";
+
+        card.innerHTML = `
+          <div class="product-card-top">
+            <div class="product-img-wrap">
+              ${badgeHtml}
+              <img alt="${pTitle}" loading="lazy">
+              ${dotsHtml}
+            </div>
+            <div class="product-meta">
+              <span class="product-title">${pTitle}</span>
+              <span class="product-price">${formatPrice(prod)}</span>
+            </div>
+            ${pDesc ? `<div class="product-desc">${pDesc}</div>` : ""}
+            ${buildSpecsHtml(prod, "product-specs")}
+          </div>
+          <div class="product-actions">
+            <button class="btn-dashed view-btn">${dict.viewMore}</button>
+            ${prod.status !== "vendido" ? `<button class="btn-dashed primary add-btn">${dict.addBag}</button>` : ""}
+          </div>
+        `;
+
+        const imgWrap = card.querySelector(".product-img-wrap");
+        const imgEl = card.querySelector("img");
+        const dotsEl = card.querySelector(".card-dots");
+        applyWatermarkedSrc(imgEl, mainImg, imgWrap);
+
+        if (imgs.length > 1) {
+          const updateCardSlide = (delta) => {
+            cardImgIdx = (cardImgIdx + delta + imgs.length) % imgs.length;
+            const nextSrc = imgs[cardImgIdx];
+            applyWatermarkedSrc(imgEl, nextSrc, imgWrap);
+            if (dotsEl) dotsEl.textContent = `${cardImgIdx + 1}/${imgs.length}`;
+          };
+          attachSwipeListener(imgWrap, () => updateCardSlide(1), () => updateCardSlide(-1));
+        }
+
+        imgWrap.onclick = () => openDetail(prod, cardImgIdx);
+        card.querySelector(".product-title").onclick = () => openDetail(prod, cardImgIdx);
+        card.querySelector(".view-btn").onclick = () => openDetail(prod, cardImgIdx);
+
+        const addBtn = card.querySelector(".add-btn");
+        if (addBtn) {
+          addBtn.onclick = () => addToCart(prod);
+        }
+
+        grid.appendChild(card);
+      });
+
+      // En celular: si la última página tiene menos tarjetas que las columnas de la fila, expandir la última tarjeta para que no quede un hueco vacío
+      if (isMobileViewport() && pageItems.length > 0) {
+        const cols = getActiveColumnCount();
+        const rem = pageItems.length % cols;
+        if (rem !== 0) {
+          const lastCard = grid.lastElementChild;
+          if (lastCard) {
+            const spanNeeded = 1 + (cols - rem);
+            if (spanNeeded === 2) lastCard.classList.add("mobile-span-2");
+            else if (spanNeeded === 3) lastCard.classList.add("mobile-span-3");
+          }
+        }
+      }
+
+      renderPagination(filtered.length, perPage);
+    }
+
+    function openDetail(prod, initialImgIdx = 0) {
+      currentDetailProd = prod;
+      currentDetailImgIdx = initialImgIdx;
+      const dict = t();
+      const cat = STORE.categories.find(c => c.id === prod.category);
+      const pTitle = getProdTitle(prod);
+      const list = getFilteredProducts();
+      const posIdx = list.findIndex(p => p.id === prod.id);
+      const posText = posIdx !== -1 ? ` (${posIdx + 1}/${list.length})` : "";
+
+      document.getElementById("detailCatLabel").textContent = (cat ? getCatName(cat) : dict.piece) + posText;
+      document.getElementById("detailTitle").textContent = pTitle;
+      document.getElementById("detailPrice").textContent = formatPrice(prod);
+      document.getElementById("detailDesc").textContent = getProdDesc(prod);
+
+      const hasMultipleProds = list.length > 1;
+      document.getElementById("detailPrevProdBtn").style.visibility = hasMultipleProds ? "visible" : "hidden";
+      document.getElementById("detailNextProdBtn").style.visibility = hasMultipleProds ? "visible" : "hidden";
+
+      const specsBox = document.getElementById("detailSpecs");
+      specsBox.innerHTML = "";
+      if (prod.size && prod.size.trim()) {
+        specsBox.innerHTML += `<div><u>${dict.sizeLabel}: ${formatSizeValue(prod.size)}</u></div>`;
+      }
+      if (prod.measurements && prod.measurements.trim()) {
+        specsBox.innerHTML += `<div><u>${dict.measurementsLabel}: ${formatMeasurements(prod.measurements)}</u></div>`;
+      }
+      const createdStr = formatCreatedDate(prod);
+      if (createdStr) {
+        specsBox.innerHTML += `<div><u>${dict.createdLabel}: ${createdStr}</u></div>`;
+      }
+
+      const addBtn = document.getElementById("detailAddCartBtn");
+      if (prod.status === "vendido") {
+        addBtn.style.display = "none";
+      } else {
+        addBtn.style.display = "block";
+        addBtn.onclick = () => { addToCart(prod); document.getElementById("detailModal").classList.remove("open"); };
+      }
+
+      document.getElementById("detailDirectWaBtn").onclick = () => {
+        const msg = encodeURIComponent(dict.waSingle(pTitle, formatPrice(prod)));
+        window.open(`https://wa.me/${STORE.settings.whatsapp}?text=${msg}`, "_blank");
+      };
+
+      updateDetailImage();
+      document.getElementById("detailModal").classList.add("open");
+    }
+
+    function stepDetailProduct(delta) {
+      if (!currentDetailProd) return;
+      const list = getFilteredProducts();
+      if (list.length <= 1) return;
+      const idx = list.findIndex(p => p.id === currentDetailProd.id);
+      const nextIdx = (idx + delta + list.length) % list.length;
+      openDetail(list[nextIdx], 0);
+    }
+
+    function stepDetailPhoto(delta) {
+      if (!currentDetailProd) return;
+      const len = currentDetailProd.images.length;
+      if (len <= 1) return;
+      currentDetailImgIdx = (currentDetailImgIdx + delta + len) % len;
+      updateDetailImage();
+    }
+
+    function updateDetailImage() {
+      const imgs = currentDetailProd.images.length ? currentDetailProd.images : [STORE.settings.defaultImg];
+      const src = imgs[currentDetailImgIdx];
+      const imgEl = document.getElementById("detailImg");
+      const stageEl = document.getElementById("detailImgStage");
+      applyWatermarkedSrc(imgEl, src, stageEl);
+      document.getElementById("detailCounter").textContent = `${currentDetailImgIdx + 1} / ${imgs.length}`;
+      document.getElementById("detailGalleryNav").style.visibility = imgs.length > 1 ? "visible" : "hidden";
+    }
+
+    document.getElementById("detailPrevBtn").onclick = () => stepDetailPhoto(-1);
+    document.getElementById("detailNextBtn").onclick = () => stepDetailPhoto(1);
+    document.getElementById("detailPrevProdBtn").onclick = () => stepDetailProduct(-1);
+    document.getElementById("detailNextProdBtn").onclick = () => stepDetailProduct(1);
+
+    attachSwipeListener(
+      document.getElementById("detailGalleryBox"),
+      () => stepDetailPhoto(1),
+      () => stepDetailPhoto(-1)
+    );
+
+    function addToCart(prod) {
+      const existing = cart.find(i => i.id === prod.id);
+      if (existing) existing.qty += 1;
+      else cart.push({ id: prod.id, qty: 1 });
+      updateCartBadge();
+      const btn = document.getElementById("cartBtn");
+      btn.classList.add("rainbow-active");
+      setTimeout(() => btn.classList.remove("rainbow-active"), 900);
+    }
+
+    function updateCartBadge() {
+      const totalItems = cart.reduce((acc, i) => acc + i.qty, 0);
+      document.getElementById("cartCount").textContent = totalItems;
+    }
+
+    function renderCart() {
+      const list = document.getElementById("cartItemsList");
+      list.innerHTML = "";
+      let total = 0;
+      const dict = t();
+
+      if (!cart.length) {
+        list.innerHTML = `<p style='padding:14px 0; opacity:0.7;'>${dict.emptyBag}</p>`;
+      } else {
+        cart.forEach((item, idx) => {
+          const prod = STORE.products.find(p => p.id === item.id);
+          if (!prod) return;
+          const unitPrice = currency === "USD" ? (prod.priceUsd || 0) : (prod.priceArs || 0);
+          total += unitPrice * item.qty;
+          const pTitle = getProdTitle(prod);
+
+          const row = document.createElement("div");
+          row.className = "cart-item";
+          row.innerHTML = `
+            <img src="${prod.images[0] || STORE.settings.defaultImg}" alt="">
+            <div style="flex:1; min-width:0; overflow-wrap:anywhere;">
+              <div><strong>${pTitle}</strong></div>
+              <div style="font-size:11px;">${formatPrice(prod)} x ${item.qty}${prod.size ? ` · <u>${dict.sizeLabel}: ${formatSizeValue(prod.size)}</u>` : ""}</div>
+            </div>
+            <div style="display:flex; gap:4px;">
+              <button class="btn-dashed" data-act="dec">-</button>
+              <button class="btn-dashed" data-act="inc">+</button>
+              <button class="btn-dashed" data-act="del">x</button>
+            </div>
+          `;
+          row.querySelector('[data-act="dec"]').onclick = () => {
+            if (item.qty > 1) item.qty--; else cart.splice(idx, 1);
+            updateCartBadge(); renderCart();
+          };
+          row.querySelector('[data-act="inc"]').onclick = () => {
+            item.qty++; updateCartBadge(); renderCart();
+          };
+          row.querySelector('[data-act="del"]').onclick = () => {
+            cart.splice(idx, 1); updateCartBadge(); renderCart();
+          };
+          list.appendChild(row);
+        });
+      }
+
+      document.getElementById("cartTotalAmount").textContent = currency === "USD"
+        ? `u$d ${total.toLocaleString("en-US")}`
+        : `$${total.toLocaleString("es-AR")}`;
+
+      const payBtn = document.getElementById("checkoutPayLink");
+      if (STORE.settings.payLink) {
+        payBtn.style.display = "block";
+        payBtn.href = STORE.settings.payLink;
+      } else {
+        payBtn.style.display = "none";
+      }
+    }
+
+    document.getElementById("checkoutWaBtn").onclick = () => {
+      const dict = t();
+      if (!cart.length) return alert(dict.alertEmpty);
+      const name = document.getElementById("buyerName").value.trim() || dict.clientDefault;
+      const shipping = document.getElementById("buyerShipping").value;
+      let lines = [dict.waGreet(name, getStoreTitle())];
+      let total = 0;
+
+      cart.forEach(item => {
+        const prod = STORE.products.find(p => p.id === item.id);
+        if (!prod) return;
+        const unit = currency === "USD" ? (prod.priceUsd || 0) : (prod.priceArs || 0);
+        total += unit * item.qty;
+        const sizeNote = prod.size ? ` [${dict.sizeLabel}: ${formatSizeValue(prod.size)}]` : "";
+        lines.push(`• ${item.qty}x ${getProdTitle(prod)}${sizeNote} (${formatPrice(prod)})`);
+      });
+
+      const totalStr = currency === "USD" ? `u$d ${total}` : `$${total.toLocaleString("es-AR")}`;
+      lines.push(`\n${dict.waTotal}: ${totalStr}`);
+      lines.push(`${dict.waDelivery}: ${shipping}`);
+
+      window.open(`https://wa.me/${STORE.settings.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`, "_blank");
+    };
+
+    /* --- LÓGICA DEL EDITOR --- */
+    function moveProductInCategory(catId, fromIdxInCat, toIdxInCat) {
+      const catProds = getProductsForCategory(catId);
+      if (fromIdxInCat < 0 || fromIdxInCat >= catProds.length) return;
+      const clampedTo = Math.max(0, Math.min(catProds.length - 1, toIdxInCat));
+      if (fromIdxInCat === clampedTo) return;
+
+      const [moved] = catProds.splice(fromIdxInCat, 1);
+      catProds.splice(clampedTo, 0, moved);
+
+      const otherProds = STORE.products.filter(p => p.category !== catId);
+      STORE.products = [...catProds, ...otherProds];
+      saveToLocal();
+      renderAll();
+    }
+
+    function initEditorVisibility() {
+      const canEdit = !IS_EXPORTED || window.location.hash === "#editar";
+      const btn = document.getElementById("toggleEditorBtn");
+      const drawer = document.getElementById("editorDrawer");
+      if (canEdit) {
+        btn.style.display = "inline-block";
+        if (window.location.hash === "#editar") {
+          drawer.classList.add("open");
+        }
+      } else {
+        btn.style.display = "none";
+        drawer.classList.remove("open");
+      }
+    }
+
+    function updateNextNumPreview() {
+      const catSel = document.getElementById("editProdCat");
+      const selectedCatId = catSel ? catSel.value : activeCategory;
+      const nextNum = getNextTopNumberForCategory(selectedCatId);
+      const prevEl = document.getElementById("nextNumPreview");
+      if (prevEl) prevEl.textContent = nextNum;
+    }
+
+    document.getElementById("editProdCat").onchange = () => {
+      updateNextNumPreview();
+    };
+
+    function renderEditorUI() {
+      ensureValidActiveCategory();
+      const catSel = document.getElementById("editProdCat");
+      const isEditingExisting = Boolean(document.getElementById("editProdId").value);
+      const prevCatVal = catSel.value;
+      catSel.innerHTML = STORE.categories.map(c => `<option value="${c.id}">${c.name} (desde #${getCategoryStartNumber(c.id)})</option>`).join("");
+      if (prevCatVal && STORE.categories.some(c => c.id === prevCatVal) && isEditingExisting) {
+        catSel.value = prevCatVal;
+      } else {
+        catSel.value = activeCategory;
+      }
+
+      if (!isEditingExisting) {
+        const defDate = getCurrentMonthYear();
+        populateYearSelect(defDate.year);
+        document.getElementById("editProdMonth").value = defDate.month;
+        document.getElementById("editProdYear").value = defDate.year;
+      }
+
+      const catProds = getProductsForCategory(activeCategory);
+      const activeCatObj = STORE.categories.find(c => c.id === activeCategory);
+      document.getElementById("editorCountBadge").textContent = catProds.length;
+      document.getElementById("editorActiveCatLabel").textContent = activeCatObj ? activeCatObj.name : "";
+      updateNextNumPreview();
+
+      const pList = document.getElementById("editorProdList");
+      pList.innerHTML = "";
+      catProds.forEach((p, idx) => {
+        const displayTitle = getProdTitle(p);
+        const thumb = (p.images && p.images[0]) ? p.images[0] : STORE.settings.defaultImg;
+        const createdNote = formatCreatedDate(p) ? ` · ${formatCreatedDate(p)}` : "";
+        const row = document.createElement("div");
+        row.className = "editor-prod-row";
+        row.draggable = true;
+
+        row.addEventListener("dragstart", e => {
+          dragSrcIdx = idx;
+          row.classList.add("dragging");
+          e.dataTransfer.effectAllowed = "move";
+        });
+        row.addEventListener("dragend", () => {
+          row.classList.remove("dragging");
+          pList.querySelectorAll(".editor-prod-row").forEach(r => r.classList.remove("drag-over"));
+        });
+        row.addEventListener("dragover", e => {
+          e.preventDefault();
+          row.classList.add("drag-over");
+        });
+        row.addEventListener("dragleave", () => {
+          row.classList.remove("drag-over");
+        });
+        row.addEventListener("drop", e => {
+          e.preventDefault();
+          row.classList.remove("drag-over");
+          if (dragSrcIdx !== null && dragSrcIdx !== idx) {
+            moveProductInCategory(activeCategory, dragSrcIdx, idx);
+          }
+          dragSrcIdx = null;
+        });
+
+        row.innerHTML = `
+          <div class="editor-row-info">
+            <span style="opacity:0.5; user-select:none;" title="Arrastrar">⋮⋮</span>
+            <img class="editor-row-thumb" src="${thumb}" alt="">
+            <span><strong>${displayTitle}</strong> — $${p.priceArs} / u$d ${p.priceUsd} ${p.size ? `(${p.size})` : ""}${createdNote} [${p.status}]</span>
+          </div>
+          <div class="editor-row-controls">
+            <input class="pos-input" type="number" min="1" max="${catProds.length}" value="${idx + 1}" title="Escribir posición y Enter">
+            <button class="btn-dashed" data-a="top" title="Subir al principio">⤒</button>
+            <button class="btn-dashed" data-a="up" title="Subir 1 lugar">↑</button>
+            <button class="btn-dashed" data-a="down" title="Bajar 1 lugar">↓</button>
+            <button class="btn-dashed" data-a="bottom" title="Mandar al final (archivo)">⤓</button>
+            <button class="btn-dashed" data-a="edit">editar</button>
+            <button class="btn-dashed" data-a="del">x</button>
+          </div>
+        `;
+
+        const posInput = row.querySelector(".pos-input");
+        posInput.onchange = () => {
+          const target = parseInt(posInput.value, 10);
+          if (!isNaN(target)) moveProductInCategory(activeCategory, idx, target - 1);
+        };
+        posInput.onclick = e => e.stopPropagation();
+
+        row.querySelector('[data-a="top"]').onclick = () => moveProductInCategory(activeCategory, idx, 0);
+        row.querySelector('[data-a="up"]').onclick = () => moveProductInCategory(activeCategory, idx, idx - 1);
+        row.querySelector('[data-a="down"]').onclick = () => moveProductInCategory(activeCategory, idx, idx + 1);
+        row.querySelector('[data-a="bottom"]').onclick = () => moveProductInCategory(activeCategory, idx, catProds.length - 1);
+
+        row.querySelector('[data-a="edit"]').onclick = () => {
+          populateYearSelect(p.createdYear || "");
+          document.getElementById("editProdId").value = p.id;
+          document.getElementById("editProdType").value = p.itemType || getProdTypeLabel(p);
+          document.getElementById("editProdTypeEn").value = p.itemTypeEn || "";
+          document.getElementById("editProdNum").value = p.customNum || "";
+          document.getElementById("editProdCat").value = p.category;
+          document.getElementById("editProdPriceArs").value = p.priceArs;
+          document.getElementById("editProdPriceUsd").value = p.priceUsd;
+          document.getElementById("editProdStatus").value = p.status;
+          document.getElementById("editProdSize").value = p.size || "";
+          document.getElementById("editProdMeasurements").value = (p.measurements || "").replace(/\s*cm\s*$/i, "");
+          document.getElementById("editProdMonth").value = p.createdMonth || "";
+          document.getElementById("editProdYear").value = p.createdYear || "";
+          document.getElementById("editProdImages").value = p.images.join(", ");
+          document.getElementById("editProdDesc").value = p.desc || "";
+          document.getElementById("editProdDescEn").value = p.descEn || "";
+          document.getElementById("prodFormHeading").textContent = "editando: " + displayTitle;
+          document.getElementById("saveProdTopBtn").textContent = "guardar cambios";
+          document.getElementById("editorDrawer").scrollIntoView({ behavior: "smooth" });
+        };
+
+        row.querySelector('[data-a="del"]').onclick = () => {
+          const globalIdx = STORE.products.findIndex(item => item.id === p.id);
+          if (globalIdx !== -1) STORE.products.splice(globalIdx, 1);
+          saveToLocal(); renderAll();
+        };
+
+        pList.appendChild(row);
+      });
+
+      const cList = document.getElementById("editorCatList");
+      cList.innerHTML = "";
+      STORE.categories.forEach((c, idx) => {
+        const autoEn = c.nameEn ? c.nameEn : autoTranslateEsToEn(c.name);
+        const startNum = getCategoryStartNumber(c.id);
+        const row = document.createElement("div");
+        row.className = "editor-prod-row";
+        row.innerHTML = `
+          <span><strong>${c.name}</strong> <span style="opacity:0.65;">(EN: ${autoEn})</span></span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <label style="font-size:11px;">empieza en #</label>
+            <input class="pos-input" type="number" value="${startNum}" title="Número inicial de esta categoría">
+            ${STORE.categories.length > 1 ? `<button class="btn-dashed">eliminar</button>` : ""}
+          </div>
+        `;
+        const startInput = row.querySelector(".pos-input");
+        startInput.onchange = () => {
+          const val = parseInt(startInput.value, 10);
+          if (!isNaN(val) && val >= 0) {
+            c.startNumber = val;
+            saveToLocal();
+            renderAll();
+          }
+        };
+        const delBtn = row.querySelector("button");
+        if (delBtn) {
+          delBtn.onclick = () => {
+            STORE.categories.splice(idx, 1);
+            ensureValidActiveCategory();
+            saveToLocal(); renderAll();
+          };
+        }
+        cList.appendChild(row);
+      });
+
+      syncWatermarkInputsFromStore();
+
+      document.getElementById("cfgTitle").value = STORE.settings.title;
+      document.getElementById("cfgTitleEn").value = STORE.settings.titleEn || "";
+      document.getElementById("cfgPerPage").value = getBaseItemsPerPage();
+      document.getElementById("cfgWhatsapp").value = STORE.settings.whatsapp;
+      document.getElementById("cfgPayLink").value = STORE.settings.payLink || "";
+      document.getElementById("cfgDefaultImg").value = STORE.settings.defaultImg;
+      document.getElementById("cfgBg").value = STORE.theme.bg;
+      document.getElementById("cfgText").value = STORE.theme.text;
+      document.getElementById("cfgAccent").value = STORE.theme.accent;
+      document.getElementById("cfgBorderStyle").value = STORE.theme.borderStyle || "dashed";
+      document.getElementById("cfgBorderWidth").value = STORE.theme.borderWidth || "1px";
+      document.getElementById("cfgBorderColor").value = STORE.theme.borderColor || STORE.theme.text;
+      document.getElementById("cfgFont").value = STORE.theme.font;
+      document.getElementById("cfgBio").value = STORE.settings.bioHtml;
+      document.getElementById("cfgBioEn").value = STORE.settings.bioHtmlEn || "";
+    }
+
+    function handleSaveProduct(insertAtTop = true) {
+      const id = document.getElementById("editProdId").value;
+      const itemType = document.getElementById("editProdType").value.trim();
+      if (!itemType) return alert("Escribí qué es la pieza (ej: peineta, hebilla, vestido).");
+
+      const chosenCat = document.getElementById("editProdCat").value;
+      const rawImgs = parseImageList(document.getElementById("editProdImages").value);
+      const rawMeas = document.getElementById("editProdMeasurements").value.trim();
+
+      const prodObj = {
+        id: id || "p-" + Date.now(),
+        itemType,
+        itemTypeEn: document.getElementById("editProdTypeEn").value.trim(),
+        customNum: document.getElementById("editProdNum").value.trim(),
+        category: chosenCat,
+        priceArs: Number(document.getElementById("editProdPriceArs").value) || 0,
+        priceUsd: Number(document.getElementById("editProdPriceUsd").value) || 0,
+        status: document.getElementById("editProdStatus").value,
+        size: document.getElementById("editProdSize").value.trim(),
+        measurements: rawMeas,
+        createdMonth: document.getElementById("editProdMonth").value,
+        createdYear: document.getElementById("editProdYear").value,
+        images: rawImgs.length ? rawImgs : [STORE.settings.defaultImg],
+        desc: document.getElementById("editProdDesc").value.trim(),
+        descEn: document.getElementById("editProdDescEn").value.trim()
+      };
+
+      if (id) {
+        const idx = STORE.products.findIndex(p => p.id === id);
+        if (idx !== -1) STORE.products[idx] = prodObj;
+      } else if (insertAtTop) {
+        STORE.products.unshift(prodObj);
+      } else {
+        STORE.products.push(prodObj);
+      }
+
+      activeCategory = chosenCat;
+      currentPage = 1;
+      resetProdForm();
+      saveToLocal();
+      renderAll();
+    }
+
+    document.getElementById("saveProdTopBtn").onclick = () => handleSaveProduct(true);
+    document.getElementById("saveProdBottomBtn").onclick = () => handleSaveProduct(false);
+
+    function resetProdForm() {
+      const defDate = getCurrentMonthYear();
+      populateYearSelect(defDate.year);
+      document.getElementById("editProdId").value = "";
+      document.getElementById("editProdType").value = "";
+      document.getElementById("editProdTypeEn").value = "";
+      document.getElementById("editProdNum").value = "";
+      document.getElementById("editProdPriceArs").value = "";
+      document.getElementById("editProdPriceUsd").value = "";
+      document.getElementById("editProdSize").value = "";
+      document.getElementById("editProdMeasurements").value = "";
+      document.getElementById("editProdMonth").value = defDate.month;
+      document.getElementById("editProdYear").value = defDate.year;
+      document.getElementById("editProdImages").value = "";
+      document.getElementById("editProdDesc").value = "";
+      document.getElementById("editProdDescEn").value = "";
+      const nextNum = getNextTopNumberForCategory(document.getElementById("editProdCat").value || activeCategory);
+      document.getElementById("prodFormHeading").innerHTML = `cargar pieza (próximo número en esta categoría: #<span id="nextNumPreview">${nextNum}</span>)`;
+      document.getElementById("saveProdTopBtn").textContent = "guardar arriba (siguiente nº)";
+    }
+    document.getElementById("resetProdFormBtn").onclick = resetProdForm;
+
+    document.getElementById("addCatBtn").onclick = () => {
+      const name = document.getElementById("newCatInput").value.trim();
+      const nameEn = document.getElementById("newCatEnInput").value.trim();
+      const startVal = parseInt(document.getElementById("newCatStartInput").value, 10);
+      const startNumber = !isNaN(startVal) && startVal >= 0 ? startVal : 1;
+      if (!name) return;
+      const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now().toString().slice(-3);
+      STORE.categories.push({ id, name, nameEn, startNumber });
+      document.getElementById("newCatInput").value = "";
+      document.getElementById("newCatEnInput").value = "";
+      document.getElementById("newCatStartInput").value = "1";
+      saveToLocal(); renderAll();
+    };
+
+    document.getElementById("saveSettingsBtn").onclick = () => {
+      STORE.settings.title = document.getElementById("cfgTitle").value.trim() || "tienda";
+      STORE.settings.titleEn = document.getElementById("cfgTitleEn").value.trim();
+      const parsedPerPage = parseInt(document.getElementById("cfgPerPage").value, 10);
+      STORE.settings.itemsPerPage = !isNaN(parsedPerPage) && parsedPerPage >= 1 ? parsedPerPage : 9;
+      STORE.settings.whatsapp = document.getElementById("cfgWhatsapp").value.trim();
+      STORE.settings.payLink = document.getElementById("cfgPayLink").value.trim();
+      STORE.settings.defaultImg = normalizeDriveUrl(document.getElementById("cfgDefaultImg").value);
+      STORE.settings.bioHtml = document.getElementById("cfgBio").value;
+      STORE.settings.bioHtmlEn = document.getElementById("cfgBioEn").value;
+      STORE.theme.bg = document.getElementById("cfgBg").value;
+      STORE.theme.text = document.getElementById("cfgText").value;
+      STORE.theme.accent = document.getElementById("cfgAccent").value;
+      STORE.theme.borderStyle = document.getElementById("cfgBorderStyle").value;
+      STORE.theme.borderWidth = document.getElementById("cfgBorderWidth").value;
+      STORE.theme.borderColor = document.getElementById("cfgBorderColor").value;
+      STORE.theme.font = document.getElementById("cfgFont").value;
+      currentPage = 1;
+      saveToLocal();
+      renderAll();
+      alert("Cambios aplicados.");
+    };
+
+    document.getElementById("resetLocalBtn").onclick = () => {
+      if (confirm("¿Restaurar los productos y estética originales?")) {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(LEGACY_STORAGE_KEY);
+        watermarkCache.clear();
+        STORE = readEmbeddedData();
+        activeCategory = STORE.categories.length ? STORE.categories[0].id : "";
+        currentPage = 1;
+        resetProdForm();
+        renderAll();
+      }
+    };
+
+    // Exportar HTML independiente y limpio (sin editor visible)
+    document.getElementById("exportHtmlBtn").onclick = () => {
+      const clone = document.documentElement.cloneNode(true);
+
+      const cloneBody = clone.querySelector("body");
+      cloneBody.setAttribute("data-exported", "true");
+
+      const cloneToggleBtn = clone.querySelector("#toggleEditorBtn");
+      if (cloneToggleBtn) cloneToggleBtn.style.display = "none";
+
+      const cloneDrawer = clone.querySelector("#editorDrawer");
+      if (cloneDrawer) cloneDrawer.classList.remove("open");
+
+      clone.querySelectorAll(".modal-overlay").forEach(m => m.classList.remove("open"));
+
+      const cloneGrid = clone.querySelector("#productsGrid");
+      if (cloneGrid) {
+        cloneGrid.innerHTML = "";
+        cloneGrid.classList.remove("grid-compact", "grid-large");
+      }
+      const cloneCatList = clone.querySelector("#categoryList");
+      if (cloneCatList) cloneCatList.innerHTML = "";
+      const clonePag = clone.querySelector("#paginationBar");
+      if (clonePag) clonePag.innerHTML = "";
+      const cloneEditorProdList = clone.querySelector("#editorProdList");
+      if (cloneEditorProdList) cloneEditorProdList.innerHTML = "";
+      const cloneEditorCatList = clone.querySelector("#editorCatList");
+      if (cloneEditorCatList) cloneEditorCatList.innerHTML = "";
+      const cloneCanvas = clone.querySelector("#plumas-canvas");
+      if (cloneCanvas) cloneCanvas.removeAttribute("style");
+
+      const cloneDataScript = clone.querySelector("#store-embedded-data");
+      if (cloneDataScript) {
+        cloneDataScript.textContent = "\n" + JSON.stringify(STORE, null, 2) + "\n  ";
+      }
+
+      const finalHtml = "<!DOCTYPE html>\n" + clone.outerHTML;
+      const blob = new Blob([finalHtml], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "tienda.html";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    // Navegación tabs editor
+    document.querySelectorAll("[data-tab]").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("[data-tab]").forEach(b => b.classList.remove("rainbow-active"));
+        btn.classList.add("rainbow-active");
+        document.querySelectorAll(".editor-tab-content").forEach(c => c.style.display = "none");
+        document.getElementById(btn.dataset.tab).style.display = "block";
+        if (btn.dataset.tab === "tab-watermark") {
+          updateWatermarkPreviewCanvas();
+        }
+      };
+    });
+
+    // Eventos generales UI
+    document.getElementById("storeTitleBtn").onclick = () => {
+      if (STORE.categories.length) activeCategory = STORE.categories[0].id;
+      currentPage = 1;
+      renderAll();
+    };
+    document.getElementById("currencyToggleBtn").onclick = function() {
+      currency = currency === "ARS" ? "USD" : "ARS";
+      renderAll();
+      if (document.getElementById("cartModal").classList.contains("open")) renderCart();
+      if (document.getElementById("detailModal").classList.contains("open") && currentDetailProd) openDetail(currentDetailProd, currentDetailImgIdx);
+    };
+    document.getElementById("cartBtn").onclick = () => { renderCart(); document.getElementById("cartModal").classList.add("open"); };
+    document.getElementById("closeCartBtn").onclick = () => document.getElementById("cartModal").classList.remove("open");
+    document.getElementById("closeDetailBtn").onclick = () => document.getElementById("detailModal").classList.remove("open");
+    document.getElementById("toggleEditorBtn").onclick = () => document.getElementById("editorDrawer").classList.toggle("open");
+    document.getElementById("closeEditorBtn").onclick = () => document.getElementById("editorDrawer").classList.remove("open");
+
+    window.addEventListener("hashchange", initEditorVisibility);
+    let lastWasMobile = isMobileViewport();
+    window.addEventListener("resize", () => {
+      const nowMobile = isMobileViewport();
+      if (nowMobile !== lastWasMobile) {
+        lastWasMobile = nowMobile;
+        renderProducts();
+      }
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        document.getElementById("detailModal").classList.remove("open");
+        document.getElementById("cartModal").classList.remove("open");
+      } else if (document.getElementById("detailModal").classList.contains("open")) {
+        if (e.key === "ArrowLeft") stepDetailProduct(-1);
+        else if (e.key === "ArrowRight") stepDetailProduct(1);
+      }
+    });
+
+    function renderAll() {
+      applyLanguageUI();
+      applyTheme();
+      renderSidebar();
+      renderProducts();
+      renderEditorUI();
+    }
+
+    initEditorVisibility();
+    renderAll();
+
+    /* --- MOTOR DE FÍSICAS MATTER.JS (PLUMAS INTERACTIVAS) --- */
+    (function iniciarPlumas() {
+      if (typeof Matter === "undefined") return;
+      const { Engine, Render, Runner, Bodies, Composite, Mouse, MouseConstraint, Query, Body, Events } = Matter;
+
+      const canvas = document.getElementById("plumas-canvas");
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      canvas.width = width;
+      canvas.height = height;
+
+      const engine = Engine.create();
+      engine.gravity.y = 0.04;
+
+      const render = Render.create({
+        canvas,
+        engine,
+        options: { width, height, wireframes: false, background: "transparent" }
+      });
+
+      const fallbackSvg = "data:image/svg+xml;utf8," + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="36" viewBox="0 0 80 36">
+          <path d="M4,18 Q30,2 76,18 Q30,34 4,18 Z" fill="#ff66b2" opacity="0.85"/>
+          <line x1="2" y1="18" x2="74" y2="18" stroke="#cc0066" stroke-width="1.5"/>
+        </svg>`
+      );
+
+      const urlsPlumas = ["./pluma1.png", "./pluma2.png"];
+
+      function crearTexturaHue(src, hueDeg, callback) {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          const off = document.createElement("canvas");
+          off.width = img.width || 80;
+          off.height = img.height || 40;
+          const ctx = off.getContext("2d");
+          ctx.filter = "hue-rotate(" + hueDeg + "deg)";
+          ctx.drawImage(img, 0, 0);
+          callback(off.toDataURL());
+        };
+        img.onerror = () => {
+          if (src !== fallbackSvg) crearTexturaHue(fallbackSvg, hueDeg, callback);
+          else callback(fallbackSvg);
+        };
+        img.src = src;
+      }
+
+      const plumas = [];
+      const tamanoFijo = 38;
+      const grosorPared = 100;
+
+      let piso = Bodies.rectangle(width / 2, height + grosorPared / 2, width * 2, grosorPared, { isStatic: true, render: { visible: false } });
+      let techo = Bodies.rectangle(width / 2, -600, width * 2, grosorPared, { isStatic: true, render: { visible: false } });
+      let paredIzq = Bodies.rectangle(-grosorPared / 2, height / 2, grosorPared, height * 3, { isStatic: true, render: { visible: false } });
+      let paredDer = Bodies.rectangle(width + grosorPared / 2, height / 2, grosorPared, height * 3, { isStatic: true, render: { visible: false } });
+      Composite.add(engine.world, [piso, techo, paredIzq, paredDer]);
+
+      for (let i = 0; i < 12; i++) {
+        const url = urlsPlumas[i % urlsPlumas.length];
+        crearTexturaHue(url, Math.floor(Math.random() * 360), (dataUrl) => {
+          const tempImg = new Image();
+          tempImg.onload = () => {
+            const ladoMayor = Math.max(tempImg.width, tempImg.height) || 80;
+            const escala = tamanoFijo / ladoMayor;
+            const pluma = Bodies.rectangle(
+              Math.random() * (width - 80) + 40,
+              -Math.random() * 450 - 40,
+              tamanoFijo,
+              tamanoFijo * 0.45,
+              {
+                restitution: 0.7,
+                frictionAir: 0.035,
+                density: 0.0005,
+                angle: Math.random() * Math.PI,
+                render: { sprite: { texture: dataUrl, xScale: escala, yScale: escala } }
+              }
+            );
+            plumas.push(pluma);
+            Composite.add(engine.world, pluma);
+          };
+          tempImg.src = dataUrl;
+        });
+      }
+
+      Events.on(engine, "beforeUpdate", () => {
+        const tiempo = engine.timing.timestamp * 0.001;
+        plumas.forEach((p, idx) => {
+          if (p.speed > 0.15) {
+            Body.applyForce(p, p.position, { x: Math.sin(tiempo + idx) * 0.000015, y: 0 });
+          }
+        });
+      });
+
+      let hueCiclo = 0;
+      setInterval(() => {
+        hueCiclo = (hueCiclo + 2) % 360;
+        canvas.style.filter = "hue-rotate(" + hueCiclo + "deg)";
+      }, 80);
+
+      const mouse = Mouse.create(canvas);
+      const mouseConstraint = MouseConstraint.create(engine, {
+        mouse,
+        constraint: { stiffness: 0.15, render: { visible: false } }
+      });
+      Composite.add(engine.world, mouseConstraint);
+
+      function actualizarInteraccion(x, y) {
+        const tocando = Query.point(plumas, { x, y }).length > 0;
+        if (tocando || mouseConstraint.body) {
+          canvas.style.pointerEvents = "auto";
+          canvas.style.cursor = mouseConstraint.body ? "grabbing" : "grab";
+        } else {
+          canvas.style.pointerEvents = "none";
+          canvas.style.cursor = "default";
+        }
+      }
+
+      window.addEventListener("mousemove", e => actualizarInteraccion(e.clientX, e.clientY));
+      window.addEventListener("touchstart", e => {
+        if (e.touches[0]) actualizarInteraccion(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      window.addEventListener("touchend", () => setTimeout(() => { canvas.style.pointerEvents = "none"; }, 50));
+
+      window.addEventListener("resize", () => {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+        render.options.width = width;
+        render.options.height = height;
+        Body.setPosition(piso, { x: width / 2, y: height + grosorPared / 2 });
+        Body.setPosition(paredDer, { x: width + grosorPared / 2, y: height / 2 });
+      });
+
+      Render.run(render);
+      Runner.run(Runner.create(), engine);
+    })();
+  </script>
+
+
+</body></html>
